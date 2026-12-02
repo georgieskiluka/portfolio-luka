@@ -13,6 +13,47 @@ import {
 import { openEndorsementDialog } from "./EndorsementDialog";
 import { starsFor } from "./parts";
 
+// Phones grow and shrink the window as the address bar slides in and out while
+// scrolling. On touch screens the engine measures against the full-screen height
+// (what CSS 100vh uses) and ignores resizes that only change the height, so
+// nothing jumps mid-scroll. Desktop keeps the live window size.
+const isTouchScreen =
+  typeof matchMedia === "function" &&
+  matchMedia("(hover: none) and (pointer: coarse)").matches;
+let vhProbe = null;
+let vhWidth = 0;
+let vhValue = 0;
+function viewportHeight() {
+  if (!isTouchScreen) return innerHeight;
+  if (!vhValue || innerWidth !== vhWidth) {
+    if (!vhProbe) {
+      vhProbe = document.createElement("div");
+      vhProbe.setAttribute("aria-hidden", "true");
+      vhProbe.style.cssText =
+        "position:fixed;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none";
+      document.body.appendChild(vhProbe);
+    }
+    vhWidth = innerWidth;
+    vhValue = vhProbe.offsetHeight || innerHeight;
+  }
+  return vhValue;
+}
+const widthOnly = new WeakMap();
+function widthResize(fn) {
+  if (!isTouchScreen) return fn;
+  let wrapped = widthOnly.get(fn);
+  if (!wrapped) {
+    let lastWidth = innerWidth;
+    wrapped = (e) => {
+      if (innerWidth === lastWidth) return;
+      lastWidth = innerWidth;
+      fn(e);
+    };
+    widthOnly.set(fn, wrapped);
+  }
+  return wrapped;
+}
+
 export default class PortfolioLogic extends React.Component {
   state = {
     mob: (typeof innerWidth === "number" ? innerWidth : 1000) < 700,
@@ -60,7 +101,7 @@ export default class PortfolioLogic extends React.Component {
     };
     addEventListener("scroll", this._onStageScroll, { passive: true });
     this._armSnapGuard();
-    addEventListener("resize", this._onStageScroll);
+    addEventListener("resize", widthResize(this._onStageScroll));
     this._stageFrame();
   }
 
@@ -70,9 +111,9 @@ export default class PortfolioLogic extends React.Component {
       panel = this._aboutPanel;
     if (!st || !hero || !panel) return;
     const r = st.getBoundingClientRect();
-    const T = innerHeight;
+    const T = viewportHeight();
     const E = this.state.mob ? Math.round(T * 0.5) : 0;
-    const span = Math.max(1, st.offsetHeight - innerHeight - T - E);
+    const span = Math.max(1, st.offsetHeight - viewportHeight() - T - E);
     const p = Math.min(1, Math.max(0, -r.top / span));
     this._aboutZone = span * 0.08;
     this._hY = r.top + scrollY + span;
@@ -133,7 +174,7 @@ export default class PortfolioLogic extends React.Component {
     this._bY0 = y0;
     this._bT = T;
     const hy = this._hY ?? y0;
-    if (this._holdingAbout() && scrollY > hy + 1) {
+    if (!isTouchScreen && this._holdingAbout() && scrollY > hy + 1) {
       scrollTo({ top: hy, behavior: "instant" });
       raw = 0;
     }
@@ -153,7 +194,12 @@ export default class PortfolioLogic extends React.Component {
     } else this._smoothTo(raw);
     clearTimeout(this._settleT);
     const tg = this._settleTarget(y);
-    if (!this._settling && tg != null && Math.abs(tg - y) > 0.5)
+    if (
+      !isTouchScreen &&
+      !this._settling &&
+      tg != null &&
+      Math.abs(tg - y) > 0.5
+    )
       this._settleT = setTimeout(() => this._settle(), 140);
   }
   _smoothTo(tp) {
@@ -188,7 +234,8 @@ export default class PortfolioLogic extends React.Component {
       T = this._bT;
     if (y0 == null) return null;
     const pj = document.querySelector('[data-screen-label="Projects"]');
-    if (pj && pj.getBoundingClientRect().top < innerHeight * 0.9) return null;
+    if (pj && pj.getBoundingClientRect().top < viewportHeight() * 0.9)
+      return null;
     const raw = (y - y0) / T;
     if (raw > 0 && raw < 0.08) return y0;
     if (raw > 0.92 && raw < 1) return y0 + T;
@@ -197,7 +244,7 @@ export default class PortfolioLogic extends React.Component {
     return null;
   }
   _settle() {
-    if (this._ptrDown) return;
+    if (this._ptrDown || isTouchScreen) return;
     const from = scrollY,
       to = this._settleTarget(from);
     if (to == null || Math.abs(to - from) < 0.5) return;
@@ -232,6 +279,8 @@ export default class PortfolioLogic extends React.Component {
           e.preventDefault();
         return;
       }
+      // Phones scroll natively; snap points are for mouse wheels and keys.
+      if (e.type === "touchmove") return;
       if (!dy) return;
       this._lastDir = Math.sign(dy);
       const now = performance.now();
@@ -279,11 +328,11 @@ export default class PortfolioLogic extends React.Component {
       intercept(
         e,
         e.deltaY *
-          (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1)
+          (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? viewportHeight() : 1)
       );
     this._snapKey = (e) => {
       const k = e.key,
-        ih = innerHeight;
+        ih = viewportHeight();
       const dy =
         k === "ArrowDown"
           ? 60
@@ -367,10 +416,10 @@ export default class PortfolioLogic extends React.Component {
     if (!el) return;
     const q = () => this._endQueue();
     addEventListener("scroll", q, { passive: true, capture: true });
-    addEventListener("resize", q);
+    addEventListener("resize", widthResize(q));
     this._endOff = () => {
       removeEventListener("scroll", q, { capture: true });
-      removeEventListener("resize", q);
+      removeEventListener("resize", widthResize(q));
     };
     q();
   };
@@ -423,7 +472,7 @@ export default class PortfolioLogic extends React.Component {
     const sec = this._endSec;
     if (!sec) return;
     const N = PortfolioLogic.ENDORSE.length,
-      vh = innerHeight,
+      vh = viewportHeight(),
       vw = innerWidth,
       r = sec.getBoundingClientRect();
     const span = (N + 1) * vh,
@@ -526,12 +575,12 @@ export default class PortfolioLogic extends React.Component {
       if (e.key === "Escape" && this._menuOpen) this._setMenu(false);
     };
     addEventListener("scroll", this._navScroll, { passive: true });
-    addEventListener("resize", this._navScroll);
+    addEventListener("resize", widthResize(this._navScroll));
     addEventListener("keydown", this._navKey);
     this._navTheme();
   }
   _navCurrent() {
-    const mid = innerHeight * 0.5,
+    const mid = viewportHeight() * 0.5,
       tp = this._bridgeTp ?? this._tpShown ?? 0;
     if (tp >= 0.5) {
       const w = this._expWrap;
@@ -548,7 +597,7 @@ export default class PortfolioLogic extends React.Component {
     }
     const st = this._stage;
     if (!st) return "hero";
-    const span = Math.max(1, st.offsetHeight - 2 * innerHeight);
+    const span = Math.max(1, st.offsetHeight - 2 * viewportHeight());
     return -st.getBoundingClientRect().top / span > 0.87 ? "about" : "hero";
   }
   _navTheme() {
@@ -909,7 +958,10 @@ export default class PortfolioLogic extends React.Component {
       const from = ph.style.translate || innerWidth + 40 + "px 0";
       const go = () => {
         const r = ph.getBoundingClientRect();
-        if (r.top > innerHeight - Math.min(r.height, innerHeight) * 0.6) {
+        if (
+          r.top >
+          viewportHeight() - Math.min(r.height, viewportHeight()) * 0.6
+        ) {
           this._phWait = requestAnimationFrame(go);
           return;
         }
@@ -1328,9 +1380,9 @@ export default class PortfolioLogic extends React.Component {
     const w = this._expWrap;
     if (!w) return;
     const vh = document.documentElement.clientHeight;
-    const zl = this._zl || Math.round(innerHeight * 1.6);
-    const len = w.offsetHeight - vh - innerHeight - zl;
-    const sc = -w.getBoundingClientRect().top - innerHeight;
+    const zl = this._zl || Math.round(viewportHeight() * 1.6);
+    const len = w.offsetHeight - vh - viewportHeight() - zl;
+    const sc = -w.getBoundingClientRect().top - viewportHeight();
     const p = len > 0 ? Math.max(0, Math.min(1, sc / len)) : 0;
     if (Math.abs(p - (this.state.expP || 0)) > 0.0005)
       this.setState({ expP: p });
@@ -1362,13 +1414,13 @@ export default class PortfolioLogic extends React.Component {
     const len =
       w.offsetHeight -
       document.documentElement.clientHeight -
-      innerHeight -
+      viewportHeight() -
       (this._zl || 0);
     window.scrollTo({
       top:
         w.getBoundingClientRect().top +
         window.scrollY +
-        innerHeight +
+        viewportHeight() +
         target * len,
       behavior: "instant",
     });
@@ -1536,7 +1588,7 @@ export default class PortfolioLogic extends React.Component {
     this._toolWheel = (e) => {
       const dy =
         e.deltaY *
-          (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1) ||
+          (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? viewportHeight() : 1) ||
         e.deltaX;
       if (!dy || this._menuOpen) return;
       e.preventDefault();
@@ -1591,7 +1643,7 @@ export default class PortfolioLogic extends React.Component {
     this._toolResize = () => {
       this._tW = this._tTrack ? this._tTrack.scrollWidth / 3 : 0;
     };
-    addEventListener("resize", this._toolResize);
+    addEventListener("resize", widthResize(this._toolResize));
     this._toolResize();
     if (document.fonts && document.fonts.ready)
       document.fonts.ready.then(this._toolResize);
@@ -1615,7 +1667,7 @@ export default class PortfolioLogic extends React.Component {
         )
     );
     this._tBelt.removeEventListener("dragstart", this._tlDrag0);
-    removeEventListener("resize", this._toolResize);
+    removeEventListener("resize", widthResize(this._toolResize));
     if (this._toolIO) this._toolIO.disconnect();
     cancelAnimationFrame(this._tRaf);
     this._tRaf = null;
@@ -1904,7 +1956,7 @@ export default class PortfolioLogic extends React.Component {
   _pjCheck() {
     if (this._pjShownIdx !== null || !this._pjDesc) return;
     const r = this._pjDesc.getBoundingClientRect();
-    if (r.top < innerHeight * 0.85 && r.bottom > innerHeight * 0.15)
+    if (r.top < viewportHeight() * 0.85 && r.bottom > viewportHeight() * 0.15)
       this._startIntro();
   }
   _setMag = (el) => {
@@ -1915,7 +1967,7 @@ export default class PortfolioLogic extends React.Component {
     this._rotor = el.querySelector("[data-rotor]");
     el.tabIndex = 0;
     this._magResize = () => this._magLayout();
-    addEventListener("resize", this._magResize);
+    addEventListener("resize", widthResize(this._magResize));
     this._magRO = new ResizeObserver((es) => {
       const w = Math.round(es[0].contentRect.width);
       if (w === this._magROW) return;
@@ -1931,7 +1983,7 @@ export default class PortfolioLogic extends React.Component {
   };
   _teardownMag() {
     if (!this._mag) return;
-    removeEventListener("resize", this._magResize);
+    removeEventListener("resize", widthResize(this._magResize));
     if (this._magRO) this._magRO.disconnect();
     this._mag.removeEventListener("pointerdown", this._magDown);
     this._mag.removeEventListener("keydown", this._magKey);
@@ -1942,13 +1994,13 @@ export default class PortfolioLogic extends React.Component {
     const m = this._mag;
     if (!m) return;
     const vw = innerWidth || document.documentElement.clientWidth;
-    if (!vw || !innerHeight) {
+    if (!vw || !viewportHeight()) {
       clearTimeout(this._magLT);
       this._magLT = setTimeout(() => this._magLayout(), 60);
       return;
     }
     const wide = vw >= 900,
-      H = wide ? Math.max(600, innerHeight - 240) : 0;
+      H = wide ? Math.max(600, viewportHeight() - 240) : 0;
     const LL = wide ? this._kickLabLeft() : 0;
     const ttl = this._pjRow && this._pjRow.previousElementSibling,
       fs = ttl ? parseFloat(getComputedStyle(ttl).fontSize) || 160 : 160;
@@ -2579,10 +2631,13 @@ export default class PortfolioLogic extends React.Component {
     this._expBgWrap = el;
     if (el) {
       this._bgT = this._bgT || { x: 0, y: 0 };
-      addEventListener("resize", () => {
-        this._bgW = 0;
-        if (!this._bgRaf) this._bgRaf = requestAnimationFrame(this._bgTick);
-      });
+      addEventListener(
+        "resize",
+        widthResize(() => {
+          this._bgW = 0;
+          if (!this._bgRaf) this._bgRaf = requestAnimationFrame(this._bgTick);
+        })
+      );
       requestAnimationFrame(this._bgTick);
     }
     if (el && this._bridgeTp != null) this._bridge(this._bridgeTp);
@@ -2680,7 +2735,7 @@ export default class PortfolioLogic extends React.Component {
     const p = this._fxP;
     if (!p) return;
     const vw = innerWidth,
-      vh = innerHeight,
+      vh = viewportHeight(),
       inR = (r) =>
         p.on &&
         p.x >= r.left &&
@@ -2824,7 +2879,7 @@ export default class PortfolioLogic extends React.Component {
           }
         );
     };
-    addEventListener("resize", this._mobRs);
+    addEventListener("resize", widthResize(this._mobRs));
     this._mobRs();
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
       addEventListener("mousemove", this._bgMove);
@@ -2834,14 +2889,14 @@ export default class PortfolioLogic extends React.Component {
     setTimeout(this._measureSG, 0);
     if (document.fonts && document.fonts.ready)
       document.fonts.ready.then(this._measureSG);
-    addEventListener("resize", this._measureSG);
+    addEventListener("resize", widthResize(this._measureSG));
     this._fxArm();
     this._introTag();
     this._introHeroImages();
     this.sync();
     this._checkInView();
     window.addEventListener("scroll", this._checkInView, { passive: true });
-    window.addEventListener("resize", this._measureHeader);
+    window.addEventListener("resize", widthResize(this._measureHeader));
     if (document.fonts && document.fonts.ready)
       document.fonts.ready.then(this._measureHeader);
   }
@@ -2856,12 +2911,12 @@ export default class PortfolioLogic extends React.Component {
     }
     if (this._navScroll) {
       removeEventListener("scroll", this._navScroll);
-      removeEventListener("resize", this._navScroll);
+      removeEventListener("resize", widthResize(this._navScroll));
       removeEventListener("keydown", this._navKey);
     }
     window.removeEventListener("scroll", this._checkInView);
-    window.removeEventListener("resize", this._measureHeader);
-    removeEventListener("resize", this._measureSG);
+    window.removeEventListener("resize", widthResize(this._measureHeader));
+    removeEventListener("resize", widthResize(this._measureSG));
     if (this._section)
       this._section.removeEventListener("wheel", this._onWheel);
     this._teardownMag();
@@ -2927,7 +2982,7 @@ export default class PortfolioLogic extends React.Component {
     const gbOn = expanded !== null && !!this.state.goBackIn;
     const ease = "cubic-bezier(0.22, 0.61, 0.36, 1)";
     const sw = this._section ? this._section.clientWidth : window.innerWidth;
-    const sh = this._section ? this._section.clientHeight : window.innerHeight;
+    const sh = this._section ? this._section.clientHeight : viewportHeight();
     const V = this.state.mode === "v";
     const out = this.state.phase === "out";
     const EZ = "cubic-bezier(0.65, 0, 0.35, 1)";
@@ -2979,7 +3034,7 @@ export default class PortfolioLogic extends React.Component {
     const panV = Math.max(0, endY + 38 - railY + 12.5);
     const dxV = MB ? 0 : TX - (openLeft + railXV - 12);
     this._vRailX = TX + 12;
-    this._zl = Math.round(window.innerHeight * 1.6);
+    this._zl = Math.round(viewportHeight() * 1.6);
     this._expLen = Math.max(panH, panV, 400);
     const p = this.state.expP || 0;
     this._toV = { Y, vpH, maxV: panV };
@@ -3429,7 +3484,7 @@ export default class PortfolioLogic extends React.Component {
           const tick = (t) => {
             this._nbRaf = requestAnimationFrame(tick);
             const vw = innerWidth,
-              vh = innerHeight,
+              vh = viewportHeight(),
               wr = wrap.getBoundingClientRect();
             if (wr.bottom < 0 || wr.top > vh) return;
             // flat navy at the hand-off from Experience, easing into the gradient over the first ~90vh
