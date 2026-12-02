@@ -13,13 +13,29 @@ import {
 import { openEndorsementDialog } from "./EndorsementDialog";
 import { starsFor } from "./parts";
 
-// Phones grow and shrink the window as the address bar slides in and out while
-// scrolling. On touch screens the engine measures against the full-screen height
-// (what CSS 100vh uses) and ignores resizes that only change the height, so
-// nothing jumps mid-scroll. Desktop keeps the live window size.
-const isTouchScreen =
+// Phones scroll natively: no snap points, no settling, and no scroll-driven
+// React renders. A phone is recognised by a coarse main pointer, or touch with
+// no mouse. Some phones (many Samsung models) claim they can hover, so the
+// first touch anywhere also switches to phone scrolling.
+//
+// Phones also grow and shrink the window as the address bar slides in and out
+// while scrolling. On touch screens the engine measures against the full-screen
+// height (what CSS 100vh uses) and ignores resizes that only change the height,
+// so nothing jumps mid-scroll. Desktop keeps the live window size.
+let isTouchScreen =
   typeof matchMedia === "function" &&
-  matchMedia("(hover: none) and (pointer: coarse)").matches;
+  (matchMedia("(pointer: coarse)").matches ||
+    (typeof navigator !== "undefined" &&
+      navigator.maxTouchPoints > 0 &&
+      !matchMedia("(any-pointer: fine)").matches));
+if (!isTouchScreen && typeof addEventListener === "function")
+  addEventListener(
+    "touchstart",
+    () => {
+      isTouchScreen = true;
+    },
+    { capture: true, passive: true, once: true }
+  );
 let vhProbe = null;
 let vhWidth = 0;
 let vhValue = 0;
@@ -40,12 +56,11 @@ function viewportHeight() {
 }
 const widthOnly = new WeakMap();
 function widthResize(fn) {
-  if (!isTouchScreen) return fn;
   let wrapped = widthOnly.get(fn);
   if (!wrapped) {
     let lastWidth = innerWidth;
     wrapped = (e) => {
-      if (innerWidth === lastWidth) return;
+      if (isTouchScreen && innerWidth === lastWidth) return;
       lastWidth = innerWidth;
       fn(e);
     };
@@ -1384,7 +1399,11 @@ export default class PortfolioLogic extends React.Component {
     const len = w.offsetHeight - vh - viewportHeight() - zl;
     const sc = -w.getBoundingClientRect().top - viewportHeight();
     const p = len > 0 ? Math.max(0, Math.min(1, sc / len)) : 0;
-    if (Math.abs(p - (this.state.expP || 0)) > 0.0005)
+    this._expLive = p;
+    // Phones move the timeline straight from here; a React render per scroll
+    // event is too slow for them. Desktop keeps the eased, state-driven pan.
+    if (isTouchScreen) this._panTimeline(p);
+    else if (Math.abs(p - (this.state.expP || 0)) > 0.0005)
       this.setState({ expP: p });
     if (this.state.mob && this.state.expanded === null) {
       this._bgT = { x: p * 2 - 1, y: 0 };
@@ -1403,6 +1422,34 @@ export default class PortfolioLogic extends React.Component {
       this._zFollow = requestAnimationFrame(step);
     }
   };
+  // The timeline's scroll-driven styles, shared by render and _panTimeline.
+  _tlPanStyles(p) {
+    const g = this._tlGeo;
+    if (!g) return null;
+    return {
+      ghostPan: g.V
+        ? "translate(" + g.dxV + "px, " + -p * g.panV + "px)"
+        : "translate(" + -p * g.panH * g.GF + "px, 0px)",
+      tlPan: g.V
+        ? "translate(" + g.dxV + "px, " + -p * g.panV + "px)"
+        : "translate(" + -p * g.panH + "px, 0px)",
+      railHO: Math.min(g.endX, p * g.panH + g.sw) + "px 50%",
+      railVO: "50% " + Math.min(g.endY, p * g.panV + g.vpH) + "px",
+    };
+  }
+  _panTimeline(p) {
+    const s = this._tlPanStyles(p),
+      sec = this._section;
+    if (!s || !sec) return;
+    const set = (sel, prop, val) => {
+      const el = sec.querySelector(sel);
+      if (el && el.style[prop] !== val) el.style[prop] = val;
+    };
+    set("[data-tl-ghost]", "transform", s.ghostPan);
+    set("[data-tl-pan]", "transform", s.tlPan);
+    set("[data-rail-h]", "transformOrigin", s.railHO);
+    set("[data-rail-v]", "transformOrigin", s.railVO);
+  }
   _scrollToRole(date) {
     const w = this._expWrap,
       v = this._toV;
@@ -3036,7 +3083,13 @@ export default class PortfolioLogic extends React.Component {
     this._vRailX = TX + 12;
     this._zl = Math.round(viewportHeight() * 1.6);
     this._expLen = Math.max(panH, panV, 400);
-    const p = this.state.expP || 0;
+    this._tlGeo = { V, dxV, panH, panV, GF: 0.82, sw, vpH, endX, endY };
+    const p = isTouchScreen ? (this._expLive ?? 0) : this.state.expP || 0;
+    const pan = this._tlPanStyles(p);
+    // On phones the timeline follows the finger directly, without easing.
+    const panTr = isTouchScreen
+      ? ""
+      : "transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1)";
     this._toV = { Y, vpH, maxV: panV };
     const tlYears = [];
     for (let y = Math.ceil(t0); y <= now; y++)
@@ -3107,23 +3160,20 @@ export default class PortfolioLogic extends React.Component {
     const tl = {
       tlGhosts,
       tlTicks,
-      ghostPan: V
-        ? "translate(" + dxV + "px, " + -p * panV + "px)"
-        : "translate(" + -p * panH * GF + "px, 0px)",
+      ghostPan: pan.ghostPan,
+      panTr,
       tlTop: this.state.headerBottom + "px",
       tlLeft: V ? openLeft + "px" : "0px",
       tlWidth: (V ? vpW : contentW) + "px",
       tlHeight: (V ? contentH : vpH) + "px",
-      tlPan: V
-        ? "translate(" + dxV + "px, " + -p * panV + "px)"
-        : "translate(" + -p * panH + "px, 0px)",
+      tlPan: pan.tlPan,
       tlMask: V
         ? "linear-gradient(to bottom, transparent 0, #000 40px, #000 calc(100% - 64px), transparent 100%)"
         : "linear-gradient(to right, transparent 0, #000 48px, #000 calc(100% - 64px), transparent 100%)",
       railHT: railY - 3 + "px",
       railHW: endX + 14 + "px",
-      railHO: Math.min(endX, p * panH + sw) + "px 50%",
-      railVO: "50% " + Math.min(endY, p * panV + vpH) + "px",
+      railHO: pan.railHO,
+      railVO: pan.railVO,
       railHS: !V && this.state.rail ? "scaleX(1)" : "scaleX(0)",
       railOp: this.state.rail ? 1 : 0,
       railOpTr: this.state.rail

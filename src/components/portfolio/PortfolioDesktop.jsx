@@ -832,6 +832,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
               >
                 <div
                   aria-hidden="true"
+                  data-tl-ghost=""
                   style={{
                     position: "absolute",
                     left: 0,
@@ -840,7 +841,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
                     height: v.tlHeight,
                     transform: v.ghostPan,
                     opacity: v.railOp,
-                    transition: `transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1), ${v.railOpTr}`,
+                    transition: [v.panTr, v.railOpTr].filter(Boolean).join(", "),
                     pointerEvents: "none",
                   }}
                 >
@@ -927,6 +928,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
     const railEase = "transform 450ms cubic-bezier(0.65, 0, 0.35, 1)";
     return (
       <div
+        data-tl-pan=""
         style={{
           position: "absolute",
           left: 0,
@@ -934,11 +936,12 @@ export default class PortfolioDesktop extends PortfolioLogic {
           width: v.tlWidth,
           height: v.tlHeight,
           transform: v.tlPan,
-          transition: "transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1)",
+          transition: v.panTr || "none",
         }}
       >
         <div
           aria-hidden="true"
+          data-rail-h=""
           style={{
             position: "absolute",
             left: 0,
@@ -953,6 +956,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
         />
         <div
           aria-hidden="true"
+          data-rail-v=""
           style={{
             position: "absolute",
             left: v.railVL,
