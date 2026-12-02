@@ -308,7 +308,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
             style={{
               position: "sticky",
               top: 0,
-              height: "100vh",
+              height: "calc(var(--vh) * 100)",
               width: "100%",
               overflow: "hidden",
             }}
@@ -342,7 +342,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
               style={{
                 position: "sticky",
                 top: 0,
-                height: "100vh",
+                height: "calc(var(--vh) * 100)",
                 width: "100%",
                 overflow: "hidden",
                 background: "#000046",
@@ -354,9 +354,9 @@ export default class PortfolioDesktop extends PortfolioLogic {
                   position: "absolute",
                   left: 0,
                   top: 0,
-                  width: "170vmax",
-                  height: "170vmax",
-                  margin: "-85vmax 0 0 -85vmax",
+                  width: "calc(var(--vmax) * 170)",
+                  height: "calc(var(--vmax) * 170)",
+                  margin: "calc(var(--vmax) * -85) 0 0 calc(var(--vmax) * -85)",
                   borderRadius: "50%",
                   background:
                     "radial-gradient(closest-side, #000068 0%, #000068 10%, #000062 28%, #000058 50%, #00004E 72%, rgba(0, 0, 70, 0) 100%)",
@@ -399,7 +399,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
           alignItems: "center",
           justifyContent: "flex-end",
           textAlign: "center",
-          padding: "96px 24px 14vh",
+          padding: "96px 24px calc(var(--vh) * 14)",
           transformOrigin: "50% 40%",
           willChange: "transform, opacity",
         }}
@@ -543,7 +543,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
             top: v.sigTop,
             transform: "translateY(-50%)",
             width: "100%",
-            height: "58vh",
+            height: "calc(var(--vh) * 58)",
             pointerEvents: "none",
           }}
         >
@@ -690,10 +690,10 @@ export default class PortfolioDesktop extends PortfolioLogic {
           position: "relative",
           zIndex: 3,
           width: "100%",
-          marginTop: "-200vh",
+          marginTop: "calc(var(--vh) * -200)",
           background:
-            "linear-gradient(to bottom, transparent 0, transparent 200vh, #D8D8D8 200vh)",
-          height: `calc(200vh + ${v.expScrollLen})`,
+            "linear-gradient(to bottom, transparent 0, transparent calc(var(--vh) * 200), #D8D8D8 calc(var(--vh) * 200))",
+          height: `calc(calc(var(--vh) * 200) + ${v.expScrollLen})`,
         }}
       >
         <section
@@ -703,7 +703,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
           style={{
             position: "sticky",
             top: 0,
-            height: "100vh",
+            height: "calc(var(--vh) * 100)",
             width: "100%",
             padding: 0,
             overflow: "hidden",
@@ -2090,7 +2090,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
           style={{
             position: "sticky",
             top: 0,
-            height: "100vh",
+            height: "calc(var(--vh) * 100)",
             width: "100%",
             overflow: "hidden",
           }}
@@ -2189,20 +2189,12 @@ export default class PortfolioDesktop extends PortfolioLogic {
                   fill="url(#endGrainM)"
                 />
               </g>
-              <polygon
-                points="-4000,3084 917,148 982,226 -4000,3200"
-                fill="#FFFFFF"
-              />
-              <polygon
-                points="6130,3084 1213,148 1148,226 6130,3200"
-                fill="#FFFFFF"
-              />
               <text
                 transform="translate(924 202) rotate(-30.8)"
                 x="0"
                 y="16"
                 textAnchor="end"
-                fill="var(--navy)"
+                fill="var(--cream)"
                 style={phoneTieText}
               >
                 Endorsements
@@ -2212,7 +2204,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 x="0"
                 y="16"
                 textAnchor="start"
-                fill="var(--navy)"
+                fill="var(--cream)"
                 style={phoneTieText}
               >
                 from you ♥︎
@@ -2329,6 +2321,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 style={{
                   gap: v.endCGap,
                   padding: v.endCPad,
+                  minHeight: v.endCMinH,
                   transform: "translateZ(0.5px)",
                   boxShadow:
                     "0 30px 60px rgba(0, 0, 40, 0.18), 0 8px 18px rgba(0, 0, 40, 0.10)",
@@ -2380,7 +2373,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
         style={{
           position: "relative",
           zIndex: 6,
-          height: "calc(130vh - 24px)",
+          height: "calc(calc(var(--vh) * 130) - 24px)",
           width: "100%",
           marginTop: v.contactPull,
           pointerEvents: "none",
@@ -2394,7 +2387,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
             left: 0,
             right: 0,
             bottom: 0,
-            top: "30vh",
+            top: "calc(var(--vh) * 30)",
             background: "#FFFFFF",
           }}
         />
@@ -2405,7 +2398,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
             left: 24,
             right: 24,
             bottom: 0,
-            top: "30vh",
+            top: "calc(var(--vh) * 30)",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -2434,9 +2427,9 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 position: "absolute",
                 left: "50%",
                 top: 0,
-                width: "150vmax",
-                height: "150vmax",
-                margin: "-75vmax 0 0 -75vmax",
+                width: "calc(var(--vmax) * 150)",
+                height: "calc(var(--vmax) * 150)",
+                margin: "calc(var(--vmax) * -75) 0 0 calc(var(--vmax) * -75)",
                 borderRadius: "50%",
                 pointerEvents: "none",
                 willChange: "transform",

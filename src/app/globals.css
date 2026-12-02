@@ -6,6 +6,9 @@
   --cream: #f5efe0;
   --gold: #c6a15b;
   --gold-pressed: #a8864a;
+  /* One screen height / largest side; phones overwrite these with fixed pixels. */
+  --vh: 1vh;
+  --vmax: 1vmax;
 }
 
 @theme inline {

@@ -33,6 +33,7 @@ if (!isTouchScreen && typeof addEventListener === "function")
     "touchstart",
     () => {
       isTouchScreen = true;
+      freezeViewportUnits();
     },
     { capture: true, passive: true, once: true }
   );
@@ -53,6 +54,17 @@ function viewportHeight() {
     vhValue = vhProbe.offsetHeight || innerHeight;
   }
   return vhValue;
+}
+// Screen-height units for the layout. On phones they are frozen at the
+// full-screen height and only change with the width (rotation): iPhone browsers
+// resize the page as their toolbars slide in and out, and with sections many
+// screens tall that moved the whole page. Desktop keeps live 1vh / 1vmax.
+function freezeViewportUnits() {
+  if (!isTouchScreen || typeof document === "undefined") return;
+  const h = viewportHeight(),
+    s = document.documentElement.style;
+  s.setProperty("--vh", h / 100 + "px");
+  s.setProperty("--vmax", Math.max(innerWidth, h) / 100 + "px");
 }
 const widthOnly = new WeakMap();
 function widthResize(fn) {
@@ -2908,6 +2920,8 @@ export default class PortfolioLogic extends React.Component {
       this._fxRaf = requestAnimationFrame(this._fxTick);
   };
   componentDidMount() {
+    freezeViewportUnits();
+    addEventListener("resize", widthResize(freezeViewportUnits));
     this._mobRs = () => {
       const m = (innerWidth || 1000) < 700;
       if (m !== this.state.mob)
@@ -3593,8 +3607,12 @@ export default class PortfolioLogic extends React.Component {
       endTitleRef: (el) => {
         this._endTitle = el;
       },
-      endH: (PortfolioLogic.ENDORSE.length + 3) * 100 + "vh",
-      contactPull: (this.props.showEndorsements ?? true) ? "-100vh" : "0px",
+      endH:
+        "calc(var(--vh) * " + (PortfolioLogic.ENDORSE.length + 3) * 100 + ")",
+      contactPull:
+        (this.props.showEndorsements ?? true)
+          ? "calc(var(--vh) * -100)"
+          : "0px",
       contactRef: (el) => {
         this._contact = el;
         if (el) this._endQueue && this._endQueue();
@@ -3674,7 +3692,7 @@ export default class PortfolioLogic extends React.Component {
           pvH: Math.round(844 * k) + "px",
         };
       })(),
-      tagY: (this.props.tagY ?? 6) + "vh",
+      tagY: "calc(var(--vh) * " + (this.props.tagY ?? 6) + ")",
       tagSize: this.state.mob
         ? "min(" + (this.props.tagSize ?? 85) + "px, 11.5vw)"
         : (this.props.tagSize ?? 85) + "px",
@@ -3682,7 +3700,7 @@ export default class PortfolioLogic extends React.Component {
       sil1Size: (this.props.sil1Size ?? 19) + "vw",
       sil1X: (this.props.sil1X ?? 14) + "%",
       sil1Y:
-        "calc(40vh + " +
+        "calc(calc(var(--vh) * 40) + " +
         (
           ((133.36 * ((this.props.sigSize ?? 62) / 100)) / 1152) * 100 +
           (this.props.sil1Y ?? -0.25)
@@ -3706,19 +3724,21 @@ export default class PortfolioLogic extends React.Component {
       abPMax: this.state.mob ? "none" : "48ch",
       abGate: this.state.mob ? "0" : "1",
       abPhW: this.state.mob
-        ? "min(64vw, 260px, calc((100vh - 470px) * 0.75))"
+        ? "min(64vw, 260px, calc((calc(var(--vh) * 100) - 470px) * 0.75))"
         : "min(395px, 45%)",
       ...(() => {
         const M = !!this.state.mob;
         return {
           navySeam: M ? "-2px" : "0px",
-          tieH: M ? "150vh" : "240vh",
+          tieH: M ? "calc(var(--vh) * 150)" : "calc(var(--vh) * 240)",
           endTxtFs: "120px",
           endTxtY: "-46",
           endDeskDisp: M ? "none" : "inline",
           endMobDisp: M ? "block" : "none",
           ctHoverC: M ? "#F5EFE0" : "#C6A15B",
-          endCW: M ? "min(440px, 72vw)" : "min(440px, 80vw)",
+          endCW: M ? "min(440px, 86vw)" : "min(440px, 80vw)",
+          // Phone cards keep the desktop card's shape (440 x 300).
+          endCMinH: M ? "calc(min(440px, 86vw) * 300 / 440)" : "300px",
           endCMt: M ? "-105px" : "-150px",
           endCGap: M ? "14px" : "20px",
           endCPad: M ? "28px 26px 26px" : "44px 44px 40px",
@@ -3728,10 +3748,12 @@ export default class PortfolioLogic extends React.Component {
           ctDisp: M ? "grid" : "flex",
           ctCols: M ? "repeat(2, minmax(96px, auto))" : "none",
           ctGap: M ? "36px 48px" : "40px 48px",
-          pjSecMinH: M ? "0px" : "100vh",
+          pjSecMinH: M ? "0px" : "calc(var(--vh) * 100)",
           pjSecPad: M ? "56px 0 24px" : "72px 0 96px",
-          pjRowMinH: M ? "0px" : "max(600px, calc(100vh - 240px))",
-          secMinH: M ? "0px" : "100vh",
+          pjRowMinH: M
+            ? "0px"
+            : "max(600px, calc(calc(var(--vh) * 100) - 240px))",
+          secMinH: M ? "0px" : "calc(var(--vh) * 100)",
           secGap: M ? "24px" : "56px",
           certPad: M ? "32px 16px 8px" : "96px 24px",
           certBr: M ? "block" : "inline",
@@ -3744,7 +3766,7 @@ export default class PortfolioLogic extends React.Component {
           cfSm: M ? "10px" : "12px",
           cfMd: M ? "11px" : "13px",
           cfH3: M ? "15px" : "clamp(16px, 2vw, 22px)",
-          toolsMinH: M ? "0px" : "60vh",
+          toolsMinH: M ? "0px" : "calc(var(--vh) * 60)",
           toolsPad: M ? "40px 0 0" : "96px 0 0",
           beltPad: M ? "12px 0 10px" : "28px 0 24px",
           tGap: M ? "22px" : "56px",
@@ -3756,7 +3778,9 @@ export default class PortfolioLogic extends React.Component {
         };
       })(),
       sigTop: this.state.mob ? "50%" : "40%",
-      stageH: this.state.mob ? "530vh" : "480vh",
+      stageH: this.state.mob
+        ? "calc(var(--vh) * 530)"
+        : "calc(var(--vh) * 480)",
       pjH2Align: this.state.mob ? "center" : "flex-start",
       pjH2Fs: this.state.mob ? "min(120px, 24vw)" : "clamp(120px, 17vw, 300px)",
       magMinH: this.state.mob ? "0px" : "420px",
