@@ -6,6 +6,8 @@ const NOTIFY_TO = "luka.georgieski@gmail.com";
 // Resend's shared sender; it can deliver to the address that owns the Resend account.
 const NOTIFY_FROM = "Portfolio <onboarding@resend.dev>";
 
+// The address is printed as text, not a link: Resend reroutes <a> links through
+// its click tracker, which can time out. Mail apps turn the text into a direct link.
 function adminUrl() {
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   return host ? `https://${host}/admin` : "http://localhost:3000/admin";
@@ -69,8 +71,7 @@ export async function notifyNewEndorsement(endorsement: EndorsementInput) {
     <tr><td style="padding:4px 16px 4px 0;color:#555">Sent</td><td>${sentAt}</td></tr>
   </table>
   <blockquote style="margin:0;padding:12px 16px;background:#FBF8F0;font-size:18px">“${escapeHtml(quote)}”</blockquote>
-  <p style="margin-top:24px">Approve it or turn it down on your page.</p>
-  <p><a href="${link}" style="background:#000068;color:#F5EFE0;padding:12px 20px;text-decoration:none">Go to your page</a></p>
+  <p style="margin-top:24px;font-size:16px">Approve it or turn it down on your page:<br><span style="font-size:18px;font-weight:bold">${link}</span></p>
 </div>`,
       }),
     });
