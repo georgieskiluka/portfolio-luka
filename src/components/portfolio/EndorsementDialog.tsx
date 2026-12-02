@@ -11,6 +11,13 @@ import { CardCorners, SANS, SERIF } from "./parts";
 const FIELD_ORDER = ["rating", "quote", "name", "role"] as const;
 const NETWORK_ERROR = "Your endorsement couldn't be sent. Please try again.";
 const RATINGS = [1, 2, 3, 4, 5];
+const DIALOG_ID = "endorsement-form";
+
+/** Opens the form; called by the "Leave your thoughts..." card. */
+export function openEndorsementDialog() {
+  const dialog = document.getElementById(DIALOG_ID);
+  if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+}
 
 function FieldError({ id, text }: { id: string; text?: string }) {
   if (!text) return null;
@@ -21,7 +28,7 @@ function FieldError({ id, text }: { id: string; text?: string }) {
   );
 }
 
-/** The "Leave an endorsement" button and the form it opens. */
+/** The endorsement form, rendered once and opened with openEndorsementDialog(). */
 export default function EndorsementDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
@@ -94,14 +101,8 @@ export default function EndorsementDialog() {
 
   return (
     <>
-      <button
-        type="button"
-        className="pf-end-cta"
-        onClick={() => dialog.current?.showModal()}
-      >
-        Leave an endorsement
-      </button>
       <dialog
+        id={DIALOG_ID}
         ref={dialog}
         className="pf-end-dialog"
         aria-labelledby="end-title"

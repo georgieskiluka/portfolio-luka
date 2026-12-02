@@ -10,11 +10,14 @@ import {
   projects,
   tools,
 } from "@/content/portfolio";
+import { openEndorsementDialog } from "./EndorsementDialog";
 import { starsFor } from "./parts";
 
 export default class PortfolioLogic extends React.Component {
   state = {
-    mode: "h",
+    mob: (typeof innerWidth === "number" ? innerWidth : 1000) < 700,
+    mode:
+      (typeof innerWidth === "number" ? innerWidth : 1000) < 700 ? "v" : "h",
     phase: "out",
     rail: false,
     shown: null,
@@ -68,12 +71,19 @@ export default class PortfolioLogic extends React.Component {
     if (!st || !hero || !panel) return;
     const r = st.getBoundingClientRect();
     const T = innerHeight;
-    const span = Math.max(1, st.offsetHeight - innerHeight - T);
+    const E = this.state.mob ? Math.round(T * 0.5) : 0;
+    const span = Math.max(1, st.offsetHeight - innerHeight - T - E);
     const p = Math.min(1, Math.max(0, -r.top / span));
     this._aboutZone = span * 0.08;
+    this._hY = r.top + scrollY + span;
+    const ab = panel.firstElementChild,
+      sh = E ? Math.min(E + T, Math.max(0, -r.top - span)) : 0;
+    if (ab)
+      ab.style.transform =
+        sh > 0 ? "translate3d(0," + (-sh).toFixed(1) + "px,0)" : "";
     this._snapCheck(
-      Math.min(1, Math.max(0, (-r.top - span) / T)),
-      r.top + scrollY + span,
+      Math.min(1, Math.max(0, (-r.top - span - E) / T)),
+      this._hY + E,
       T
     );
     const ez = (t) => 1 - Math.pow(1 - t, 3);
@@ -122,8 +132,9 @@ export default class PortfolioLogic extends React.Component {
   _snapCheck(raw, y0, T) {
     this._bY0 = y0;
     this._bT = T;
-    if (this._holdingAbout() && scrollY > y0 + 1) {
-      scrollTo({ top: y0, behavior: "instant" });
+    const hy = this._hY ?? y0;
+    if (this._holdingAbout() && scrollY > hy + 1) {
+      scrollTo({ top: hy, behavior: "instant" });
       raw = 0;
     }
     const y = scrollY;
@@ -181,7 +192,8 @@ export default class PortfolioLogic extends React.Component {
     const raw = (y - y0) / T;
     if (raw > 0 && raw < 0.08) return y0;
     if (raw > 0.92 && raw < 1) return y0 + T;
-    if (y < y0 && y > y0 - (this._aboutZone || 0)) return y0;
+    const hy = this._hY ?? y0;
+    if (y < hy && y > hy - (this._aboutZone || 0)) return hy;
     return null;
   }
   _settle() {
@@ -240,13 +252,15 @@ export default class PortfolioLogic extends React.Component {
       const y0 = this._bY0,
         T = this._bT;
       if (y0 == null) return;
-      if (dy > 0 && this._holdingAbout() && scrollY + dy > y0) {
+      const hy = this._hY ?? y0;
+      if (dy > 0 && this._holdingAbout() && scrollY + dy > hy) {
         e.preventDefault();
-        if (scrollY < y0 - 1) scrollTo({ top: y0, behavior: "instant" });
+        if (scrollY < hy - 1) scrollTo({ top: hy, behavior: "instant" });
         return;
       }
+      const sl = hy < y0 - 1 ? [hy, y0 + T] : [y0, y0 + T];
       const y = scrollY,
-        stops = dy > 0 ? [y0, y0 + T] : [y0 + T, y0];
+        stops = dy > 0 ? sl : sl.slice().reverse();
       for (const st of stops) {
         if (
           (dy > 0 && y < st - 1 && y + dy >= st) ||
@@ -256,7 +270,7 @@ export default class PortfolioLogic extends React.Component {
           scrollTo({ top: st, behavior: "instant" });
           this._lockUntil = now + 650;
           this._lockDir = Math.sign(dy);
-          this._holdMax = st === y0 && dy > 0 ? now + 1100 : 0;
+          this._holdMax = st === hy && dy > 0 ? now + 1100 : 0;
           return;
         }
       }
@@ -327,7 +341,7 @@ export default class PortfolioLogic extends React.Component {
   ];
   static THEME = {
     hero: ["var(--navy)", "#FFFFFF"],
-    about: ["var(--cream)", "var(--navy)"],
+    about: ["#FFFFFF", "var(--navy)"],
     experience: ["#D8D8D8", "var(--navy)"],
     projects: ["var(--navy)", "var(--gold)"],
     certifications: ["var(--navy)", "var(--gold)"],
@@ -336,7 +350,8 @@ export default class PortfolioLogic extends React.Component {
     contact: ["var(--navy)", "#FFFFFF"],
     other: ["var(--navy)", "var(--gold)"],
   };
-  static ENDORSE = endorsements;
+  // Five endorsement cards, then the call-to-action card that opens the form.
+  static ENDORSE = [...endorsements, {}];
   _endCards = [];
   _endCardRefs = PortfolioLogic.ENDORSE.map((_, i) => (el) => {
     this._endCards[i] = el;
@@ -363,8 +378,21 @@ export default class PortfolioLogic extends React.Component {
     const c = this._contact;
     if (!c) return;
     const key = [ax, dA, k, m].map((v) => v.toFixed(1)).join();
-    if (key === this._pocketKey) return;
+    const wh = c.querySelector("[data-c-white]"),
+      cd = c.querySelector("[data-c-card]");
+    if (
+      key === this._pocketKey &&
+      wh === this._pocketWh &&
+      cd === this._pocketCd &&
+      wh &&
+      wh.style.clipPath &&
+      cd &&
+      cd.style.clipPath
+    )
+      return;
     this._pocketKey = key;
+    this._pocketWh = wh;
+    this._pocketCd = cd;
     const sL = 271 / 261,
       sR = 252 / 261,
       mL = m * Math.hypot(1, sL),
@@ -381,8 +409,6 @@ export default class PortfolioLogic extends React.Component {
       "px," +
       (px - ox + sR * d).toFixed(1) +
       "px 0,100% 0,100% 100%,0 100%)";
-    const wh = c.querySelector("[data-c-white]"),
-      cd = c.querySelector("[data-c-card]");
     if (wh) wh.style.clipPath = poly(0);
     if (cd) cd.style.clipPath = poly(m);
   }
@@ -413,7 +439,7 @@ export default class PortfolioLogic extends React.Component {
         m = 24;
       const T = vh * 0.3,
         A = T + 215 * k;
-      const base = (-(tH - vh) * s) / (N + 1),
+      const base = (-Math.max(0, tH - vh) * s) / (N + 1),
         tipY0 = base + 2935 * k;
       const lift = (tipY0 - A) * cp;
       tie.style.transform =
@@ -423,7 +449,10 @@ export default class PortfolioLogic extends React.Component {
     }
     // tie body spans ~38%–62% of the image width; cards orbit just outside its edges
     const tieHalf = tie && tie.offsetWidth ? tie.offsetWidth * 0.12 : 120;
-    const R = Math.max(80, tieHalf * (this.props.endOrbit ?? 1.9)),
+    const R = Math.max(
+        this.state.mob ? vw * 0.3 : 80,
+        tieHalf * (this.props.endOrbit ?? 1.9)
+      ),
       tilt = 9 * Math.sin(s * Math.PI * 0.5);
     this._endCards.forEach((el, i) => {
       if (!el) return;
@@ -445,9 +474,20 @@ export default class PortfolioLogic extends React.Component {
         "--o",
         Math.min(1, Math.max(0, (c + 0.97) / 0.17)).toFixed(3)
       );
+      const fp = this._fxP,
+        lk = Math.max(0, 1 - Math.abs(ph) * 3),
+        la = fp ? fp.nx * 8 * lk : 0,
+        lt = fp ? -fp.ny * 6 * lk : 0;
+      el.style.setProperty(
+        "--sx",
+        (
+          267 *
+          (1 - Math.min(1, Math.max(0, (Math.abs(ph) - 0.08) / 0.5)))
+        ).toFixed(1) + "%"
+      );
       el.style.transform =
         "perspective(1200px) rotateX(" +
-        tilt.toFixed(2) +
+        (tilt + lt).toFixed(2) +
         "deg) translate3d(" +
         x.toFixed(1) +
         "px," +
@@ -455,7 +495,7 @@ export default class PortfolioLogic extends React.Component {
         "px," +
         z.toFixed(1) +
         "px) rotateY(" +
-        a.toFixed(2) +
+        (a + la).toFixed(2) +
         "deg)";
     });
     const t = this._endTitle;
@@ -587,7 +627,7 @@ export default class PortfolioLogic extends React.Component {
       tp = 0;
     } else if (key === "about") {
       if (y0 == null) return;
-      y = y0;
+      y = this._hY ?? y0;
       tp = 0;
     } else if (key === "experience") {
       if (y0 == null) return;
@@ -630,14 +670,18 @@ export default class PortfolioLogic extends React.Component {
       text = this._aboutText,
       sec = this._section,
       slide = this._expSlide;
-    const A = [245, 239, 224],
+    const A = [255, 255, 255],
       B = [216, 216, 216];
     if (panel)
       panel.style.background =
         "rgb(" +
         A.map((v, k) => Math.round(v + (B[k] - v) * ez(cl(tp)))).join(",") +
         ")";
-    if (photo && text) {
+    if (photo && text && this.state.mob) {
+      photo.style.transform = "";
+      this._photoDx = 0;
+      text.style.clipPath = "";
+    } else if (photo && text) {
       const dx = -e1 * innerWidth;
       const pr =
         photo.getBoundingClientRect().right - (this._photoDx || 0) + dx;
@@ -658,15 +702,32 @@ export default class PortfolioLogic extends React.Component {
       sec.style.background = done ? "#D8D8D8" : "transparent";
     }
     const bw = this._expBgWrap;
+    const MB = this.state.mob;
     if (bw) {
       const eb = done ? 1 : e2;
       bw.style.opacity = eb.toFixed(3);
       bw.style.transform =
-        eb >= 1 ? "" : "translateX(" + ((1 - eb) * 18).toFixed(2) + "%)";
+        eb >= 1
+          ? ""
+          : (MB ? "translateY(" : "translateX(") +
+            ((1 - eb) * 18).toFixed(2) +
+            "%)";
+      const fm =
+        eb >= 1
+          ? ""
+          : "linear-gradient(" +
+            (MB ? "to bottom" : "to right") +
+            ", transparent 0, #000 " +
+            ((1 - eb) * 40).toFixed(2) +
+            "%)";
+      bw.style.maskImage = fm;
+      bw.style.webkitMaskImage = fm;
     }
     if (slide)
       slide.style.transform =
-        "translateX(" + (tg >= 1 ? 0 : 1 - e2) * 100 + "%)";
+        (MB ? "translateY(" : "translateX(") +
+        (tg >= 1 ? 0 : 1 - e2) * 100 +
+        "%)";
     if (done && !this._hdrOn) {
       this._hdrReveal(true);
       this._tlReveal(true);
@@ -801,7 +862,7 @@ export default class PortfolioLogic extends React.Component {
         r.h +
         "px;";
       const cover = document.createElement("div");
-      cover.setAttribute("style", base + "background:var(--cream);");
+      cover.setAttribute("style", base + "background:#FFFFFF;");
       const bar = document.createElement("div");
       bar.setAttribute(
         "style",
@@ -813,6 +874,8 @@ export default class PortfolioLogic extends React.Component {
       return { cover, bar };
     });
     this._revealed = false;
+    if (this._aboutPhoto)
+      this._aboutPhoto.style.translate = innerWidth + 40 + "px 0";
     this._stageFrame();
   }
 
@@ -823,19 +886,57 @@ export default class PortfolioLogic extends React.Component {
     const COVER = 460,
       OPEN = 520,
       STAGGER = 85;
+    const PHOTO = 1300,
+      PHOTO_DELAY = 120;
     this._revealHold =
       performance.now() +
-      (this._lines.length - 1) * STAGGER +
-      COVER +
-      OPEN +
+      Math.max(
+        (this._lines.length - 1) * STAGGER + COVER + OPEN,
+        PHOTO_DELAY + PHOTO
+      ) +
       80;
+    const ph = this._aboutPhoto;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       this._revealHold = 0;
+      if (ph) ph.style.translate = "";
       this._lines.forEach((l) => {
         l.cover.remove();
         l.bar.remove();
       });
       return;
+    }
+    if (ph && this.state.mob) {
+      const from = ph.style.translate || innerWidth + 40 + "px 0";
+      const go = () => {
+        const r = ph.getBoundingClientRect();
+        if (r.top > innerHeight - Math.min(r.height, innerHeight) * 0.6) {
+          this._phWait = requestAnimationFrame(go);
+          return;
+        }
+        const an = ph.animate([{ translate: from }, { translate: "0px 0" }], {
+          duration: PHOTO,
+          easing: "cubic-bezier(.2,.75,.25,1)",
+          fill: "backwards",
+        });
+        ph.style.translate = "";
+        an.onfinish = () => {
+          ph.style.translate = "";
+        };
+      };
+      cancelAnimationFrame(this._phWait);
+      this._phWait = requestAnimationFrame(go);
+    } else if (ph) {
+      const from = ph.style.translate || innerWidth + 40 + "px 0";
+      const an = ph.animate([{ translate: from }, { translate: "0px 0" }], {
+        duration: PHOTO,
+        delay: PHOTO_DELAY,
+        easing: "cubic-bezier(.2,.75,.25,1)",
+        fill: "backwards",
+      });
+      ph.style.translate = "";
+      an.onfinish = () => {
+        ph.style.translate = "";
+      };
     }
     this._lines.forEach((l, i) => {
       const delay = i * STAGGER;
@@ -1050,6 +1151,19 @@ export default class PortfolioLogic extends React.Component {
           b.onfinish = () => l.bar.remove();
         };
       });
+      clearTimeout(this._gbT);
+      const gbAt = Math.max(
+        0,
+        200 + Math.min(Math.max(lines.length - 1, 0), 10) * 70 + 420 + 460 - 260
+      );
+      this._gbT = setTimeout(() => {
+        if (
+          tok === this._dTok &&
+          this.state.expanded !== null &&
+          !this.state.goBackIn
+        )
+          this.setState({ goBackIn: true });
+      }, gbAt);
     });
   }
   _hideDesc(cb) {
@@ -1220,6 +1334,10 @@ export default class PortfolioLogic extends React.Component {
     const p = len > 0 ? Math.max(0, Math.min(1, sc / len)) : 0;
     if (Math.abs(p - (this.state.expP || 0)) > 0.0005)
       this.setState({ expP: p });
+    if (this.state.mob && this.state.expanded === null) {
+      this._bgT = { x: p * 2 - 1, y: 0 };
+      if (!this._bgRaf) this._bgRaf = requestAnimationFrame(this._bgTick);
+    }
     this._applyZoom(Math.max(0, Math.min(1, (sc - Math.max(0, len)) / zl)));
     this._zFollowUntil = performance.now() + 450;
     if (!this._zFollow) {
@@ -1327,6 +1445,33 @@ export default class PortfolioLogic extends React.Component {
       b.onfinish = done;
     };
   }
+  goBackRef = React.createRef();
+  _goBackRoll = () => {
+    const el = this.goBackRef.current;
+    if (
+      !el ||
+      this._gbRolling ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const cubes = el.querySelectorAll("[data-cube]");
+    this._gbRolling = true;
+    const stagger = this.props.tagStagger ?? 35;
+    cubes.forEach((c, i) => {
+      const an = c.animate(
+        [{ transform: "rotateX(0deg)" }, { transform: "rotateX(90deg)" }],
+        {
+          duration: 560,
+          delay: i * stagger,
+          easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+        }
+      );
+      if (i === cubes.length - 1)
+        an.onfinish = () => {
+          this._gbRolling = false;
+        };
+    });
+  };
   _tagRoll = () => {
     if (!this._tagReady || this._tagRolling) return;
     const cubes = this.tagRef.current.querySelectorAll("[data-cube]");
@@ -1510,10 +1655,19 @@ export default class PortfolioLogic extends React.Component {
     this._cH = this._cCards.map(() => 0);
     this._cCards.forEach((c, i) => {
       c.addEventListener("pointerenter", () => {
-        if (!this._cDown) this._cHover = i;
+        if (!this._cDown && !this.state.mob) this._cHover = i;
       });
       c.addEventListener("pointerleave", () => {
         if (this._cHover === i) this._cHover = null;
+      });
+      c.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
+        const b = c.getBoundingClientRect();
+        this._cPt = {
+          i,
+          x: ((e.clientX - b.left) / b.width) * 2 - 1,
+          y: ((e.clientY - b.top) / b.height) * 2 - 1,
+        };
       });
     });
     this._cOnDown = (e) => {
@@ -1666,16 +1820,34 @@ export default class PortfolioLogic extends React.Component {
         x += Math.sign(k0 - kh || (i < hl ? -1 : 1)) * W * 0.14 * H * fan;
       y *= 1 - hi;
       const op = Math.max(0, Math.min(1, (2.5 - a) * 2)) * rise;
+      const pt = this._cPt && this._cPt.i === i ? this._cPt : null;
+      const ry = -k * 14 * (1 - hi) + (pt ? pt.x * 9 * hi : 0),
+        rx = pt ? -pt.y * 7 * hi : 0,
+        z = -Math.min(ak, 2.5) * 60 + hi * 40;
       c.style.transform =
         "translate3d(" +
         x.toFixed(2) +
         "px, " +
         y.toFixed(2) +
-        "px, 0) rotate(" +
+        "px, " +
+        z.toFixed(1) +
+        "px) rotate(" +
         rot.toFixed(3) +
+        "deg) rotateX(" +
+        rx.toFixed(2) +
+        "deg) rotateY(" +
+        ry.toFixed(2) +
         "deg) scale(" +
         sc.toFixed(4) +
         ")";
+      const sh = c._sh || (c._sh = c.querySelector("[data-sheen]"));
+      if (sh) {
+        sh.style.opacity = (hi * 0.3).toFixed(3);
+        if (pt) {
+          sh.style.setProperty("--mx", ((pt.x + 1) * 50).toFixed(1) + "%");
+          sh.style.setProperty("--my", ((pt.y + 1) * 50).toFixed(1) + "%");
+        }
+      }
       c.style.opacity = op.toFixed(3);
       c.style.zIndex = String(hi > 0.5 ? 200 : 100 - Math.round(a * 10));
       c.style.pointerEvents = op < 0.2 ? "none" : "";
@@ -1775,168 +1947,56 @@ export default class PortfolioLogic extends React.Component {
       this._magLT = setTimeout(() => this._magLayout(), 60);
       return;
     }
-    const wide = vw >= 900;
-    let R, TL, TH;
-    if (wide) {
-      R = Math.max(170, Math.min(360, vw * 0.19));
-      TL = Math.max(210, Math.min(290, vw * 0.15));
-      TH = 76;
-    } else {
-      R = Math.min(190, vw * 0.32);
-      TL = Math.min(200, vw * 0.4);
-      TH = 58;
-    }
-    const H = wide ? Math.max(600, innerHeight - 240) : 0;
-    if (wide) R = Math.min(R, H / 2 - 16);
+    const wide = vw >= 900,
+      H = wide ? Math.max(600, innerHeight - 240) : 0;
     const LL = wide ? this._kickLabLeft() : 0;
-    if (LL) TL = Math.max(120, Math.min(TL, LL - 24 - R - 32 - 16));
-    const B = Math.max(40, R * 0.28),
-      hL = B * 0.72,
-      tw = hL * 0.6,
-      bw = hL * 1.62,
-      S = this._magSlots(),
-      st = 360 / S;
-    this._mg = { B, TL, TH, R, hL, tw };
-    m.style.setProperty("--R", R + "px");
-    m.style.setProperty("--B", B + "px");
-    m.style.setProperty("--TL", TL + "px");
-    m.style.setProperty("--TH", TH + "px");
-    m.style.height = Math.round(wide ? H : 2 * (R + hL) + 48) + "px";
-    const rad = Math.PI / 180,
-      f = (n) => n.toFixed(2);
-    const circ = (cx, cy, r, sw) =>
-      "M" +
-      f(cx + r) +
-      " " +
-      f(cy) +
-      "A" +
-      f(r) +
-      " " +
-      f(r) +
-      " 0 1 " +
-      sw +
-      " " +
-      f(cx - r) +
-      " " +
-      f(cy) +
-      "A" +
-      f(r) +
-      " " +
-      f(r) +
-      " 0 1 " +
-      sw +
-      " " +
-      f(cx + r) +
-      " " +
-      f(cy) +
-      "Z";
-    let ring = circ(0, 0, R, 1) + circ(0, 0, R - B, 0);
-    const x0 = Math.sqrt(R * R - bw * bw);
-    for (let k = 0; k < S; k++) {
-      const a = -k * st * rad,
-        ca = Math.cos(a),
-        sa = Math.sin(a),
-        q = (x, y) => f(x * ca - y * sa) + " " + f(x * sa + y * ca);
-      const xt = R + hL,
-        yb = bw,
-        xc = Math.sqrt(R * R - yb * yb);
-      const qa = (x, y) => [x * ca - y * sa, x * sa + y * ca];
-      const Em = qa(xc, -yb),
-        Tm = qa(xt, -tw),
-        Tp = qa(xt, tw),
-        Ep = qa(xc, yb);
-      const arc = (P, Q, E, T) => {
-        const ex = E[0] / R,
-          ey = E[1] / R,
-          dxT = T[0] - E[0],
-          dyT = T[1] - E[1],
-          rho = (dxT * dxT + dyT * dyT) / (2 * (dxT * ex + dyT * ey)),
-          Fx = E[0] + ex * rho,
-          Fy = E[1] + ey * rho,
-          cr = (P[0] - Fx) * (Q[1] - Fy) - (P[1] - Fy) * (Q[0] - Fx);
-        return (
-          "A" +
-          f(rho) +
-          " " +
-          f(rho) +
-          " 0 0 " +
-          (cr > 0 ? 1 : 0) +
-          " " +
-          f(Q[0]) +
-          " " +
-          f(Q[1])
-        );
-      };
-      ring +=
-        "M" +
-        q(xc - B * 0.3, -yb * 0.92) +
-        "L" +
-        q(xc, -yb) +
-        arc(Em, Tm, Em, Tm) +
-        "L" +
-        q(xt, tw) +
-        arc(Tp, Ep, Ep, Tp) +
-        "L" +
-        q(xc - B * 0.3, yb * 0.92) +
-        "Z";
-    }
-    const rp = m.querySelector("[data-ring-path]");
-    if (rp) rp.setAttribute("d", ring);
-    const w = 22,
-      Ra = R + hL + 14 + w;
     const ttl = this._pjRow && this._pjRow.previousElementSibling,
       fs = ttl ? parseFloat(getComputedStyle(ttl).fontSize) || 160 : 160;
-    const colH = wide ? H : 2 * (R + hL) + 48,
-      tabTop = Math.max(0, colH / 2 - (R + hL));
+    const colW = wide
+      ? Math.round(LL ? LL - 24 : Math.max(380, vw * 0.36))
+      : vw;
+    const st = this._magStep(),
+      top = wide ? Math.round(0.24 * fs) + 28 : 0;
+    let CW = Math.max(
+        180,
+        Math.min(wide ? 460 : 340, colW - (wide ? 120 : 150))
+      ),
+      CH = Math.round(CW * 0.62);
+    if (wide) {
+      const mx = (H - top - 24) / 2.15;
+      if (CH > mx) {
+        CH = Math.round(mx);
+        CW = Math.round(CH / 0.62);
+      }
+    }
+    const MB = !!this.state.mob;
+    if (MB) {
+      CW = Math.round(Math.min(vw * 0.62, 320));
+      CH = Math.round(CW * 0.66);
+    }
+    const RZ = Math.round((CH / 2 + 12) / Math.tan((22.5 * Math.PI) / 180));
+    this._mg = { CW, CH, RZ, gap: Math.round(CW * 0.86 + 16) };
+    m.style.setProperty("--CW", CW + "px");
+    m.style.setProperty("--CH", CH + "px");
+    m.style.setProperty("--RZ", RZ + "px");
+    m.style.setProperty("--ST", top + "px");
+    m.style.height = Math.round(wide ? H : MB ? CH + 76 : CH * 2.1 + 40) + "px";
     if (this._pjRow) {
-      this._pjRow.style.marginTop = -Math.round(0.24 * fs + tabTop) + "px";
+      this._pjRow.style.marginTop = MB ? "28px" : -Math.round(0.24 * fs) + "px";
       this._pjRow.style.gridTemplateColumns = wide
-        ? Math.round(LL ? LL - 24 : Math.max(R + TL + 56, Ra + w + 24)) +
-          "px minmax(0, 1fr)"
+        ? colW + "px minmax(0, 1fr)"
         : "minmax(0, 1fr)";
     }
-    const P = (r, a) =>
-      f(r * Math.cos(a * rad)) + " " + f(r * Math.sin(a * rad));
-    this._arw = {
-      Ra,
-      ab: Math.asin(Math.min(0.9, (TH / 2 + 8 + 16 + 22) / Ra)) / rad,
-    };
-    this._introX = R + hL + 60;
-    if (!this._introDone && !this._introRun) {
-      const tx = -this._introX + "px 0",
-        nm = m.querySelector("[data-mag-num]");
-      if (this._rotor) this._rotor.style.translate = tx;
-      if (nm) nm.style.translate = tx;
-      this._arrowK = 0;
+    if (!this._introDone && !this._introRun && this._rotor) {
+      this._rotor.parentElement.style.opacity = "0";
+      const rl = m.querySelector("[data-mag-rail]");
+      if (rl) rl.style.opacity = "0";
     }
-    this._magArrows();
     this._rotor &&
-      this._rotor.querySelectorAll("[data-card]").forEach((c) => {
-        c.dataset.p = "";
+      this._rotor.querySelectorAll("[data-slot]").forEach((t) => {
+        t.dataset.p = "";
       });
     this._magPaint();
-    const upS = m.querySelector('[data-mag-arrow="1"] [data-btn]'),
-      f0 =
-        ttl &&
-        ttl.dataset.rolling !== "1" &&
-        ttl.querySelector("[data-cube] > span:first-child");
-    if (upS && f0 && this._pjRow) {
-      const mk = document.createElement("span");
-      mk.style.cssText = "display:inline-block;width:0;height:0";
-      f0.appendChild(mk);
-      const baseY = mk.getBoundingClientRect().top;
-      mk.remove();
-      const k0 = this._arrowK;
-      this._arrowK = 1;
-      this._magArrows();
-      const need = baseY + 12 - upS.getBoundingClientRect().top;
-      this._arrowK = k0;
-      this._magArrows();
-      if (need > 0)
-        this._pjRow.style.marginTop =
-          Math.round(parseFloat(this._pjRow.style.marginTop || "0") + need) +
-          "px";
-    }
     this._pjKicker();
     this._pjCheck();
   }
@@ -1974,20 +2034,17 @@ export default class PortfolioLogic extends React.Component {
       if (this._pjShownIdx === null) this._pjReveal(this._magIdx(this._rotT));
       return;
     }
-    const rotor = this._rotor,
-      num = this._mag.querySelector("[data-mag-num]");
+    const stage = this._rotor.parentElement,
+      rail = this._mag.querySelector("[data-mag-rail]");
     const finish = () => {
-      rotor.style.translate = "";
-      if (num) num.style.translate = "";
+      stage.style.opacity = "";
+      if (rail) rail.style.opacity = "";
       this._rot = this._rotT = 0;
-      this._cardGain = 1;
       this._magPaint();
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       this._introDone = true;
       finish();
-      this._arrowK = 1;
-      this._magArrows();
       this._pjReveal(0);
       return;
     }
@@ -1995,15 +2052,13 @@ export default class PortfolioLogic extends React.Component {
     cancelAnimationFrame(this._magRaf);
     this._magRaf = 0;
     const t0 = performance.now(),
-      X = this._introX || 600;
+      st = this._magStep();
     const tick = (now) => {
       const t = Math.min(1, (now - t0) / 1500),
-        ts = Math.min(1, (now - t0) / 750);
-      const tx = (-X * Math.pow(1 - ts, 3)).toFixed(1) + "px 0";
-      rotor.style.translate = tx;
-      if (num) num.style.translate = tx;
-      this._rot = this._rotT = -1080 * Math.pow(1 - t, 4);
-      this._cardGain = t < 0.8 ? 0 : (t - 0.8) / 0.2;
+        e = 1 - Math.pow(1 - t, 4);
+      this._rot = this._rotT = -st * 6 * (1 - e);
+      stage.style.opacity = Math.min(1, t / 0.3).toFixed(3);
+      if (rail) rail.style.opacity = Math.max(0, (t - 0.6) / 0.4).toFixed(3);
       this._magPaint();
       if (t < 1) {
         requestAnimationFrame(tick);
@@ -2011,18 +2066,8 @@ export default class PortfolioLogic extends React.Component {
       }
       finish();
       this._pjReveal(0);
-      const a0 = performance.now();
-      const at = (n) => {
-        const k = Math.min(1, (n - a0) / 550);
-        this._arrowK = 1 - Math.pow(1 - k, 3);
-        this._magArrows();
-        if (k < 1) requestAnimationFrame(at);
-        else {
-          this._introRun = false;
-          this._introDone = true;
-        }
-      };
-      requestAnimationFrame(at);
+      this._introRun = false;
+      this._introDone = true;
     };
     requestAnimationFrame(tick);
   }
@@ -2063,49 +2108,67 @@ export default class PortfolioLogic extends React.Component {
     );
   }
   _magPaint() {
-    if (!this._rotor) return;
-    this._rotor.style.transform = "rotate(" + this._rot + "deg)";
+    const g = this._mg;
+    if (!this._rotor || !g) return;
     const st = this._magStep(),
-      g = this._mg;
-    if (!g) return;
-    const poke = g.B + 18,
-      L = (a, b, p) => a + (b - a) * p;
+      K = 45 / st;
+    if (this.state.mob) {
+      this._rotor.style.transform = "none";
+      this._rotor.querySelectorAll("[data-slot]").forEach((t) => {
+        const o = this._tabAng(t) / st,
+          ao = Math.abs(o),
+          f = t.firstElementChild,
+          c = Math.min(1, ao);
+        const op = Math.max(0, Math.min(1, (2.4 - ao) / 0.8));
+        if (op > 0 || t.dataset.p !== "0.000") {
+          t.style.transform =
+            "translate3d(" +
+            (-o * g.gap).toFixed(1) +
+            "px,0,0) scale(" +
+            (1 - 0.28 * c).toFixed(4) +
+            ")";
+          t.style.filter = c > 0.02 ? "blur(" + (c * 5).toFixed(2) + "px)" : "";
+          t.style.zIndex = String(10 - Math.round(ao));
+        }
+        if (f) {
+          f.dataset.gate = "0";
+          f.style.setProperty("--pa", "0");
+        }
+        const key = op.toFixed(3);
+        if (t.dataset.p === key) return;
+        t.dataset.p = key;
+        t.style.opacity = key;
+        t.style.visibility = op <= 0 ? "hidden" : "";
+      });
+      const i = this._magIdx(this._rot);
+      if (i !== this.state.pIdx) this.setState({ pIdx: i });
+      return;
+    }
+    this._rotor.style.transform = "translateZ(" + -g.RZ + "px)";
     this._rotor.querySelectorAll("[data-slot]").forEach((t) => {
-      const c = t.firstElementChild;
-      if (!c) return;
-      let p = Math.max(
-        0,
-        Math.min(1, 1 - Math.abs(this._tabAng(t)) / (st * 0.8))
-      );
-      p = p * p * (3 - 2 * p) * (this._cardGain ?? 1);
-      const key = p.toFixed(3);
-      if (c.dataset.p === key) return;
-      c.dataset.p = key;
-      t.style.zIndex = p > 0 ? "2" : "";
-      c.style.left = L(2 + g.hL * 0.2, -poke, p) + "px";
-      c.style.width = L(g.hL * 0.8, poke + g.TL + 34, p) + "px";
-      c.style.top = L(g.TH / 2 - g.tw, -8, p) + "px";
-      c.style.height = L(2 * g.tw, g.TH + 16, p) + "px";
-      c.style.borderRadius = L(2, 10, p) + "px";
-      c.style.opacity = Math.min(1, p * 5).toFixed(3);
-      c.style.boxShadow =
-        p > 0.005
-          ? "0 " +
-            (14 * p).toFixed(1) +
-            "px " +
-            (28 * p).toFixed(1) +
-            "px rgba(12, 8, 4, " +
-            (0.5 * p).toFixed(3) +
-            "), 0 " +
-            (3 * p).toFixed(1) +
-            "px " +
-            (8 * p).toFixed(1) +
-            "px rgba(12, 8, 4, " +
-            (0.35 * p).toFixed(3) +
-            ")"
-          : "none";
-      const tt = c.firstElementChild;
-      if (tt) tt.style.opacity = Math.max(0, (p - 0.45) / 0.55).toFixed(3);
+      if (t.style.filter) {
+        t.style.filter = "";
+        t.style.zIndex = "";
+      }
+      const sa = this._tabAng(t),
+        a = Math.abs(sa),
+        f = t.firstElementChild;
+      const op = Math.max(0, Math.min(1, 1 - (a - st * 0.35) / (st * 1.15)));
+      if (op > 0 || t.dataset.p !== "0.000")
+        t.style.transform =
+          "rotateX(" + (sa * K).toFixed(3) + "deg) translateZ(" + g.RZ + "px)";
+      if (f) {
+        f.dataset.gate = a < st * 0.2 ? "1" : "0";
+        f.style.setProperty(
+          "--pa",
+          Math.max(-1, Math.min(1, this._tabAng(t) / st)).toFixed(3)
+        );
+      }
+      const key = op.toFixed(3);
+      if (t.dataset.p === key) return;
+      t.dataset.p = key;
+      t.style.opacity = key;
+      t.style.visibility = op <= 0 ? "hidden" : "";
     });
     const i = this._magIdx(this._rot);
     if (i !== this.state.pIdx) this.setState({ pIdx: i });
@@ -2131,7 +2194,9 @@ export default class PortfolioLogic extends React.Component {
     const dr = d.getBoundingClientRect();
     d.style.paddingTop = wide
       ? Math.max(0, Math.round(base - dr.top + 40)) + "px"
-      : "0px";
+      : this.state.mob
+        ? "28px"
+        : "0px";
     const tr = T.getBoundingClientRect(),
       sr = S.getBoundingClientRect();
     const lab = k.querySelector('[data-k="lab"]'),
@@ -2149,7 +2214,7 @@ export default class PortfolioLogic extends React.Component {
               dr.left
           )
         ) + "px";
-    else d.style.paddingLeft = "";
+    else d.style.paddingLeft = this.state.mob ? "20px" : "";
     const wr = wrap.getBoundingClientRect();
     const y =
       base -
@@ -2192,10 +2257,13 @@ export default class PortfolioLogic extends React.Component {
   _magNext = () => this._magBy(1);
   _magPrev = () => this._magBy(-1);
   _magKey = (e) => {
-    if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown" || (this.state.mob && e.key === "ArrowRight")) {
       e.preventDefault();
       this._magNext();
-    } else if (e.key === "ArrowUp") {
+    } else if (
+      e.key === "ArrowUp" ||
+      (this.state.mob && e.key === "ArrowLeft")
+    ) {
       e.preventDefault();
       this._magPrev();
     }
@@ -2207,15 +2275,12 @@ export default class PortfolioLogic extends React.Component {
       e.target.closest("[data-mag-arrow]")
     )
       return;
-    const r = this._mag.getBoundingClientRect(),
-      cx = r.left,
-      cy = r.top + r.height / 2;
-    const ang = (x, y) => (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+    const kd = 180 / Math.PI / ((this._mg && this._mg.RZ) || 400);
     cancelAnimationFrame(this._magRaf);
     this._magRaf = 0;
     const d = (this._mDrag = {
       id: e.pointerId,
-      a: ang(e.clientX, e.clientY),
+      ly: e.clientY,
       x: e.clientX,
       y: e.clientY,
       moved: false,
@@ -2229,11 +2294,12 @@ export default class PortfolioLogic extends React.Component {
       if (!d.moved && Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 4)
         return;
       d.moved = true;
-      const a = ang(ev.clientX, ev.clientY);
-      let da = a - d.a;
-      if (da > 180) da -= 360;
-      if (da < -180) da += 360;
-      d.a = a;
+      const da = this.state.mob
+        ? (-(ev.clientX - (d.lx ?? d.x)) * this._magStep()) /
+          ((this._mg && this._mg.gap) || 260)
+        : -(ev.clientY - d.ly) * kd;
+      d.ly = ev.clientY;
+      d.lx = ev.clientX;
       const now = performance.now(),
         dt = Math.max(1, now - d.t);
       d.t = now;
@@ -2522,6 +2588,7 @@ export default class PortfolioLogic extends React.Component {
     if (el && this._bridgeTp != null) this._bridge(this._bridgeTp);
   };
   _bgMove = (e) => {
+    if (this.state.mob) return;
     this._bgT = {
       x: (e.clientX / innerWidth - 0.5) * 2,
       y: (e.clientY / innerHeight - 0.5) * 2,
@@ -2531,8 +2598,9 @@ export default class PortfolioLogic extends React.Component {
   _bgTick = () => {
     const c = this._bgC || (this._bgC = { x: 0, y: 0 }),
       t = this._bgT;
-    c.x += (t.x - c.x) * 0.08;
-    c.y += (t.y - c.y) * 0.08;
+    const kf = this.state.mob ? 0.3 : 0.08;
+    c.x += (t.x - c.x) * kf;
+    c.y += (t.y - c.y) * kf;
     const zt = this._bgBlurOn ? 1.3 : 1;
     this._bgZ = this._bgZ ?? 1;
     if (this._zAnim && this._zAnim.to !== zt) this._zAnim = null;
@@ -2578,7 +2646,186 @@ export default class PortfolioLogic extends React.Component {
         ? requestAnimationFrame(this._bgTick)
         : null;
   };
+  // one pointer engine for every section: 3D tilt + sheen, magnets, glow, dock (transform/opacity only)
+  _fxArm() {
+    if (this._fxArmed) return;
+    this._fxArmed = true;
+    if (
+      !matchMedia("(hover: hover) and (pointer: fine)").matches ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const p = (this._fxP = { x: -1, y: -1, on: false, nx: 0, ny: 0 });
+    const kick = (this._fxKick = () => {
+      this._fxUntil = performance.now() + 900;
+      if (!this._fxRaf) this._fxRaf = requestAnimationFrame(this._fxTick);
+    });
+    this._fxMove = (e) => {
+      if (e.pointerType === "touch") return;
+      p.x = e.clientX;
+      p.y = e.clientY;
+      p.on = true;
+      kick();
+    };
+    this._fxOut = () => {
+      p.on = false;
+      kick();
+    };
+    addEventListener("pointermove", this._fxMove, { passive: true });
+    addEventListener("scroll", kick, { passive: true });
+    document.documentElement.addEventListener("pointerleave", this._fxOut);
+  }
+  _fxTick = (t) => {
+    this._fxRaf = 0;
+    const p = this._fxP;
+    if (!p) return;
+    const vw = innerWidth,
+      vh = innerHeight,
+      inR = (r) =>
+        p.on &&
+        p.x >= r.left &&
+        p.x <= r.right &&
+        p.y >= r.top &&
+        p.y <= r.bottom;
+    const gx0 = p.on ? (p.x / vw) * 2 - 1 : 0,
+      gy0 = p.on ? (p.y / vh) * 2 - 1 : 0;
+    p.nx += (gx0 - p.nx) * 0.08;
+    p.ny += (gy0 - p.ny) * 0.08;
+    let live = Math.abs(gx0 - p.nx) + Math.abs(gy0 - p.ny) > 0.002;
+    document.querySelectorAll("[data-tilt]").forEach((el) => {
+      const st = el._fx || (el._fx = { x: 0, y: 0, h: 0, live: false });
+      const r = el.getBoundingClientRect();
+      const ok = r.width > 40 && inR(r) && el.dataset.gate !== "0";
+      if (!ok && !st.live) return;
+      const fx = (p.x - r.left) / r.width,
+        fy = (p.y - r.top) / r.height;
+      st.x += ((ok ? fx * 2 - 1 : 0) - st.x) * 0.14;
+      st.y += ((ok ? fy * 2 - 1 : 0) - st.y) * 0.14;
+      st.h += ((ok ? 1 : 0) - st.h) * 0.14;
+      const sh = el.querySelector("[data-sheen]"),
+        max = +el.getAttribute("data-tilt") || 8;
+      if (!ok && st.h < 0.004) {
+        st.x = st.y = st.h = 0;
+        st.live = false;
+      } else {
+        st.live = true;
+        live = true;
+      }
+      el.style.transform = st.live
+        ? "perspective(900px) rotateX(" +
+          (-st.y * max).toFixed(2) +
+          "deg) rotateY(" +
+          (st.x * max).toFixed(2) +
+          "deg) translateZ(" +
+          (st.h * 14).toFixed(1) +
+          "px)"
+        : "";
+      if (el.hasAttribute("data-face")) {
+        el.style.setProperty("--px", st.x.toFixed(3));
+        el.style.setProperty("--py", st.y.toFixed(3));
+      }
+      if (sh) {
+        sh.style.opacity = (st.h * 0.9).toFixed(3);
+        if (ok) {
+          sh.style.setProperty("--mx", (fx * 100).toFixed(1) + "%");
+          sh.style.setProperty("--my", (fy * 100).toFixed(1) + "%");
+        }
+      }
+    });
+    const mags = [...document.querySelectorAll("[data-magnet]")].map((el) => {
+      const st = el._fx || (el._fx = { x: 0, y: 0, live: false });
+      const r = el.getBoundingClientRect(),
+        dx = p.x - (r.left + r.width / 2 - st.x),
+        dy = p.y - (r.top + r.height / 2 - st.y);
+      return { el, st, dx, dy, d: Math.hypot(dx, dy) };
+    });
+    const near = mags.reduce((a, b) => (!a || b.d < a.d ? b : a), null);
+    mags.forEach(({ el, st, dx, dy, d }) => {
+      const ok = p.on && !this.state.mob && d < 80 && near && near.el === el;
+      if (!ok && !st.live) return;
+      st.x += ((ok ? dx * 0.32 : 0) - st.x) * 0.16;
+      st.y += ((ok ? dy * 0.32 : 0) - st.y) * 0.16;
+      if (!ok && Math.abs(st.x) + Math.abs(st.y) < 0.1) {
+        st.x = st.y = 0;
+        st.live = false;
+        el.style.transform = "";
+        return;
+      }
+      st.live = true;
+      live = true;
+      el.style.transform =
+        "translate3d(" + st.x.toFixed(2) + "px," + st.y.toFixed(2) + "px,0)";
+    });
+    document.querySelectorAll("[data-glow]").forEach((el) => {
+      const st = el._fx || (el._fx = { x: 0, y: 0 });
+      const r = el.parentElement.parentElement.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) return;
+      const ok = inR(r),
+        tx = ok ? (p.x - (r.left + r.width / 2)) * 0.35 : 0,
+        ty = ok ? (p.y - r.top) * 0.35 : 0;
+      st.x += (tx - st.x) * 0.05;
+      st.y += (ty - st.y) * 0.05;
+      if (Math.abs(tx - st.x) + Math.abs(ty - st.y) > 0.3) live = true;
+      el.style.transform =
+        "translate3d(" + st.x.toFixed(1) + "px," + st.y.toFixed(1) + "px,0)";
+    });
+    document.querySelectorAll("[data-dock]").forEach((el) => {
+      const r = el.getBoundingClientRect(),
+        tr = el.firstElementChild;
+      if (!tr || r.bottom < 0 || r.top > vh) return;
+      const ok = inR(r) && !this.state.mob;
+      if (!ok && !el._fxLive) return;
+      const kids = tr.children,
+        n = kids.length,
+        cs = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const b = kids[i].getBoundingClientRect();
+        cs[i] = b.left + b.width / 2;
+      }
+      let any = false;
+      for (let i = 0; i < n; i++) {
+        const k = kids[i],
+          cur = k._s || 1,
+          g = ok ? 1 + 0.3 * Math.exp(-Math.pow((p.x - cs[i]) / 120, 2)) : 1;
+        let v = cur + (g - cur) * 0.18;
+        if (Math.abs(v - 1) < 0.003 && g < 1.003) v = 1;
+        if (v !== cur) {
+          k._s = v;
+          k.style.transform = v === 1 ? "" : "scale(" + v.toFixed(3) + ")";
+        }
+        if (v !== 1) any = true;
+      }
+      el._fxLive = any;
+      if (ok || any) live = true;
+    });
+    if (this._endSec && live) {
+      const r = this._endSec.getBoundingClientRect();
+      if (r.top < vh && r.bottom > 0) this._endQueue();
+    }
+    if (live || t < this._fxUntil)
+      this._fxRaf = requestAnimationFrame(this._fxTick);
+  };
   componentDidMount() {
+    this._mobRs = () => {
+      const m = (innerWidth || 1000) < 700;
+      if (m !== this.state.mob)
+        this.setState(
+          {
+            mob: m,
+            mode: m ? "v" : "h",
+            expanded: null,
+            shown: null,
+            goBackIn: false,
+          },
+          () => {
+            this._magLayout();
+            this._stageFrame();
+            if (this._toolResize) this._toolResize();
+          }
+        );
+    };
+    addEventListener("resize", this._mobRs);
+    this._mobRs();
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
       addEventListener("mousemove", this._bgMove);
     setTimeout(() => this._magLayout(), 50);
@@ -2588,6 +2835,7 @@ export default class PortfolioLogic extends React.Component {
     if (document.fonts && document.fonts.ready)
       document.fonts.ready.then(this._measureSG);
     addEventListener("resize", this._measureSG);
+    this._fxArm();
     this._introTag();
     this._introHeroImages();
     this.sync();
@@ -2600,6 +2848,12 @@ export default class PortfolioLogic extends React.Component {
   componentWillUnmount() {
     removeEventListener("mousemove", this._bgMove);
     if (this._bgRaf) cancelAnimationFrame(this._bgRaf);
+    if (this._fxMove) {
+      removeEventListener("pointermove", this._fxMove);
+      removeEventListener("scroll", this._fxKick);
+      document.documentElement.removeEventListener("pointerleave", this._fxOut);
+      cancelAnimationFrame(this._fxRaf);
+    }
     if (this._navScroll) {
       removeEventListener("scroll", this._navScroll);
       removeEventListener("resize", this._navScroll);
@@ -2619,6 +2873,28 @@ export default class PortfolioLogic extends React.Component {
   componentDidUpdate() {
     this.sync();
     const on = this.state.expanded !== null;
+    const lk = on && !!this.state.mob;
+    if (lk !== !!this._mLock) {
+      this._mLock = lk;
+      if (!this._mBlock)
+        this._mBlock = (e) => {
+          if (
+            this._mLock &&
+            !(e.target.closest && e.target.closest("[data-desc]"))
+          )
+            e.preventDefault();
+        };
+      if (lk) {
+        this._mLockY = scrollY;
+        addEventListener("touchmove", this._mBlock, { passive: false });
+        addEventListener("wheel", this._mBlock, { passive: false });
+      } else {
+        removeEventListener("touchmove", this._mBlock);
+        removeEventListener("wheel", this._mBlock);
+        if (this._mLockY != null && Math.abs(scrollY - this._mLockY) > 1)
+          scrollTo({ top: this._mLockY, behavior: "instant" });
+      }
+    }
     if (this._expBg && this._bgBlurOn !== on) {
       this._bgBlurOn = on;
       this._expBg.style.filter = on ? "blur(10px)" : "blur(0px)";
@@ -2648,6 +2924,7 @@ export default class PortfolioLogic extends React.Component {
       "9:16": "9 / 16",
     };
     const { hovered, expanded, lockedSide, cx, cy } = this.state;
+    const gbOn = expanded !== null && !!this.state.goBackIn;
     const ease = "cubic-bezier(0.22, 0.61, 0.36, 1)";
     const sw = this._section ? this._section.clientWidth : window.innerWidth;
     const sh = this._section ? this._section.clientHeight : window.innerHeight;
@@ -2655,7 +2932,8 @@ export default class PortfolioLogic extends React.Component {
     const out = this.state.phase === "out";
     const EZ = "cubic-bezier(0.65, 0, 0.35, 1)";
     const panelPx = Math.min(520, sw * 0.42);
-    const openLeft = 50 + panelPx + 40;
+    const MB = !!this.state.mob;
+    const openLeft = MB ? 0 : 50 + panelPx + 40;
     const vpW = V ? sw - openLeft : sw;
     const vpH = Math.max(200, sh - this.state.headerBottom);
     const ppy = this.props.expPPY ?? 900;
@@ -2670,12 +2948,13 @@ export default class PortfolioLogic extends React.Component {
     const X = (d) => 64 + (d - t0) * ppy;
     const Y = (d) => 72 + (d - t0) * ppyV;
     const railY = Math.round(vpH * 0.76);
-    const railX = Math.round(vpW * 0.74);
+    const railX = MB ? sw - 72 : Math.round(vpW * 0.74);
     const AP = 13,
       AC = 5,
       snap = (v) => Math.round((v - AC) / AP) * AP + AC;
-    const nH = Math.ceil(X(now + 0.08) / AP),
-      nV = Math.ceil(Y(now + 0.08) / AP);
+    const tEnd = Math.max(now, Math.max(...data.map((r) => r.date))) + 0.45;
+    const nH = Math.ceil(X(tEnd) / AP),
+      nV = Math.ceil(Y(tEnd) / AP);
     const endX = nH * AP,
       endY = nV * AP;
     const sorted = data
@@ -2695,10 +2974,11 @@ export default class PortfolioLogic extends React.Component {
       maxV = Math.max(0, contentH - vpH);
     const sgW = this._sgW || 170;
     const TX = Math.max(24, sw - 90 - sgW);
-    const railXV = Math.round((sw - openLeft) * 0.74);
+    const railXV = MB ? railX : Math.round((sw - openLeft) * 0.74);
     const panH = Math.max(0, endX + 36 - TX);
     const panV = Math.max(0, endY + 38 - railY + 12.5);
-    const dxV = TX - (openLeft + railXV - 12);
+    const dxV = MB ? 0 : TX - (openLeft + railXV - 12);
+    this._vRailX = TX + 12;
     this._zl = Math.round(window.innerHeight * 1.6);
     this._expLen = Math.max(panH, panV, 400);
     const p = this.state.expP || 0;
@@ -2728,7 +3008,53 @@ export default class PortfolioLogic extends React.Component {
               lt: "translateX(calc(3px - 50%))",
             }
       );
+    const GF = 0.82,
+      gs = Math.round(Math.min(vpH * 0.46, 340)),
+      gsV = Math.round(Math.min(170, vpW * 0.3));
+    const tlGhosts = [],
+      tlTicks = [];
+    for (let y = Math.ceil(t0); y <= now; y++)
+      tlGhosts.push(
+        V
+          ? {
+              label: String(y),
+              l: railX - 30 + "px",
+              t: snap(Y(y)) + 10 + "px",
+              tf: "translateX(-100%)",
+              fs: gsV + "px",
+            }
+          : {
+              label: String(y),
+              l: Math.round(sw / 2 + (snap(X(y)) + 16 - sw / 2) * GF) + "px",
+              t: Math.round(railY - 15 - gs * 0.935) + "px",
+              tf: "none",
+              fs: gs + "px",
+            }
+      );
+    for (let m = Math.ceil(t0 * 12); m / 12 <= now; m++) {
+      if (m % 12 === 0) continue;
+      tlTicks.push(
+        V
+          ? {
+              l: railX + 3 + "px",
+              t: Math.round(Y(m / 12)) - 1 + "px",
+              w: "8px",
+              h: "2px",
+            }
+          : {
+              l: Math.round(X(m / 12)) - 1 + "px",
+              t: railY + 3 + "px",
+              w: "2px",
+              h: "8px",
+            }
+      );
+    }
     const tl = {
+      tlGhosts,
+      tlTicks,
+      ghostPan: V
+        ? "translate(" + dxV + "px, " + -p * panV + "px)"
+        : "translate(" + -p * panH * GF + "px, 0px)",
       tlTop: this.state.headerBottom + "px",
       tlLeft: V ? openLeft + "px" : "0px",
       tlWidth: (V ? vpW : contentW) + "px",
@@ -2753,8 +3079,14 @@ export default class PortfolioLogic extends React.Component {
       railVS: V && this.state.rail ? "scaleY(1)" : "scaleY(0)",
       endL: (V ? railX : endX) + "px",
       endT: (V ? endY : railY) + "px",
-      endDir: V ? "column" : "row",
-      endTf: V ? "translate(-12px, 0px)" : "translate(0px, -12px)",
+      endDir: MB ? "row-reverse" : V ? "column" : "row",
+      endAlign: MB ? "center" : "flex-start",
+      endTf: MB
+        ? "translate(calc(-100% + 10px), 0px)"
+        : V
+          ? "translate(-12px, 0px)"
+          : "translate(0px, -12px)",
+      slide0: MB ? "translateY(100%)" : "translateX(100%)",
       endArrowRot: V ? "translate(1px, -1px) rotate(90deg)" : "none",
       tlYears,
       expScrollLen: this._expLen + this._zl + "px",
@@ -2791,6 +3123,7 @@ export default class PortfolioLogic extends React.Component {
       const geo = peek;
       return {
         ...r,
+        hasPeek: !!r.peek,
         title: r.title,
         meta: r.meta,
         descKey: "d" + i,
@@ -2822,11 +3155,13 @@ export default class PortfolioLogic extends React.Component {
         origin: V ? "100% 100%" : "0% 100%",
         arrowL: V ? "-12px" : "-5px",
         arrowT: V ? "-5px" : "-12px",
-        diagL: V ? "-3px" : LT / 2 + mT0 * cA + "px",
+        diagL: V ? "-15px" : LT / 2 + mT0 * cA + "px",
         arrowD: V
           ? "M0 0v10l12 12 12-12V0L12 12z"
           : "M0 0h10l12 12-12 12H0l12-12z",
         ulClip: "none",
+        lfs: MB ? "18px" : "clamp(22px, 2vw, 28px)",
+        sfs: MB ? "13px" : "15px",
         diagT: V
           ? "translateX(-100%) rotate(0deg) scale(" +
             (hovered === i || isOpen ? 1.08 : 1) +
@@ -2838,6 +3173,11 @@ export default class PortfolioLogic extends React.Component {
         subR: V ? "18px" : "auto",
         op: out ? 0 : expanded === null || isOpen ? 1 : 0.45,
         lineColor: isOpen || isPeek ? "var(--navy)" : "var(--gold)",
+        nodeFill: isOpen || isPeek ? "var(--gold)" : "#D8D8D8",
+        nodeT:
+          "scale(" +
+          (isOpen || isPeek || (V && hovered === i) ? 1.35 : 1) +
+          ")",
         cardStyle: {
           position: "absolute",
           zIndex: 40,
@@ -2896,9 +3236,11 @@ export default class PortfolioLogic extends React.Component {
           transition:
             "opacity 500ms " + ease + " 150ms, max-height 700ms " + ease,
         },
-        onEnter: () => this.setState({ hovered: i }),
+        onEnter: () => {
+          if (!this.state.mob) this.setState({ hovered: i });
+        },
         onMove: (e) => {
-          if (this.state.expanded !== null) return;
+          if (this.state.expanded !== null || this.state.mob) return;
           const r = this._section
             ? this._section.getBoundingClientRect()
             : { left: 0, top: 0 };
@@ -2908,9 +3250,32 @@ export default class PortfolioLogic extends React.Component {
             cy: e.clientY - r.top,
           });
         },
-        onLeave: () => this.setState({ hovered: null }),
+        onLeave: () => {
+          if (!this.state.mob) this.setState({ hovered: null });
+        },
         onClick: (e) => {
           e.stopPropagation();
+          if (this.state.mob) {
+            if (this.state.phase !== "in" || this.state.expanded !== null)
+              return;
+            (this._mT || []).forEach(clearTimeout);
+            this._mTok = (this._mTok || 0) + 1;
+            this.setState({
+              expanded: i,
+              hovered: null,
+              phase: "out",
+              goBackIn: false,
+            });
+            this._mT = [
+              setTimeout(() => this.setState({ rail: false }), 380),
+              setTimeout(() => {
+                const el = this._descEl(i);
+                if (el) el.scrollTop = 0;
+                this._showDesc(i);
+              }, 700),
+            ];
+            return;
+          }
           if (this.state.mode === "v" && this.state.phase === "in") {
             if (this.state.shown === i) return;
             this.setState({ expanded: i });
@@ -2984,10 +3349,12 @@ export default class PortfolioLogic extends React.Component {
             key: "s" + k,
             title: P[k % N].title,
             photo: P[k % N].photo,
-            tf:
-              "rotate(" +
-              -k * st +
-              "deg) translate(calc(var(--R) - 2px), -50%)",
+            tf: "rotateX(" + -k * st + "deg) translateZ(var(--RZ))",
+          })),
+          pjTicks: P.map((_, i) => ({
+            key: "tk" + i,
+            w: i === (this.state.pIdx ?? 0) ? "28px" : "12px",
+            o: i === (this.state.pIdx ?? 0) ? 1 : 0.4,
           })),
           pNum: pad((this.state.pIdx ?? 0) + 1),
           pTotal: pad(N),
@@ -2996,20 +3363,53 @@ export default class PortfolioLogic extends React.Component {
       })(),
       scrollRef: this._setScroller,
       headerRef: this._setHeader,
-      onSectionClick: () => {
-        if (this.state.expanded !== null) {
-          this.setState({ expanded: null, hovered: null });
+      onSectionClick: (e) => {
+        if (this.state.expanded !== null && !this.state.mob) {
+          const sr = this._section
+            ? this._section.getBoundingClientRect()
+            : { left: 0 };
+          if (e.clientX - sr.left < (this._vRailX ?? 0) + 24) return;
+          clearTimeout(this._gbT);
+          this.setState({ expanded: null, hovered: null, goBackIn: false });
           this._hideDesc();
           this._morph("h");
         }
       },
       stopClick: (e) => e.stopPropagation(),
       descTop: this.state.headerBottom + "px",
-      descW:
-        Math.min(
-          520,
-          (this._section ? this._section.clientWidth : window.innerWidth) * 0.42
-        ) + "px",
+      descW: this.state.mob
+        ? "auto"
+        : Math.min(
+            520,
+            (this._section ? this._section.clientWidth : window.innerWidth) *
+              0.42
+          ) + "px",
+      descL: this.state.mob ? "8px" : "clamp(50px, 10vw, 200px)",
+      descR: this.state.mob ? "8px" : "auto",
+      descB: this.state.mob ? "0px" : "24px",
+      descOv: this.state.mob ? "auto" : "visible",
+      descAlign: this.state.mob ? "center" : "left",
+      descPhH: this.state.mob ? "auto" : "120px",
+      descPhAR: this.state.mob ? "4 / 3" : "auto",
+      dsFlex: this.state.mob ? "0 0 auto" : "1 1 auto",
+      dsOv: this.state.mob ? "visible" : "auto",
+      dsMask: this.state.mob
+        ? "none"
+        : "linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%)",
+      mobGoBack: !!this.state.mob,
+      mobGoBackOp: this.state.mob && this.state.goBackIn ? 1 : 0,
+      mobGoBackTf:
+        this.state.mob && this.state.goBackIn
+          ? "translateY(0)"
+          : "translateY(16px)",
+      mobBack: () => {
+        if (!this.state.goBackIn) return;
+        clearTimeout(this._gbT);
+        this.setState({ goBackIn: false });
+        this._hideDesc(() =>
+          this.setState({ expanded: null }, () => this._tlReveal(true))
+        );
+      },
       showEndorsements: this.props.showEndorsements ?? true,
       navyBgRef:
         this._navyBgRef ||
@@ -3059,8 +3459,9 @@ export default class PortfolioLogic extends React.Component {
                 Math.sin(s2 * 0.052) * 0.025) *
               vh *
               amp;
-            const tx = ax + (vw / 2 - ax) * m + dx,
-              ty = ay + (vh / 2 - ay) * m + dy;
+            const fp = this._fxP,
+              tx = ax + (vw / 2 - ax) * m + dx + (fp ? fp.nx * vw * 0.07 : 0),
+              ty = ay + (vh / 2 - ay) * m + dy + (fp ? fp.ny * vh * 0.06 : 0);
             cx = tx;
             cy = ty;
             const sc = 1 + (reduce ? 0 : Math.sin(s2 * 0.07) * 0.06);
@@ -3093,15 +3494,38 @@ export default class PortfolioLogic extends React.Component {
         this._contact = el;
         if (el) this._endQueue && this._endQueue();
       },
-      endorsements: fillEndorsementCards(this.props.approved).map((e, i) => ({
-        ...e,
-        key: "end" + i,
-        ref: this._endCardRefs[i],
-        stars: starsFor(e.rating),
-        ratingLabel: e.rating ? e.rating + " out of 5" : undefined,
-      })),
+      endorsements: [...fillEndorsementCards(this.props.approved), {}].map(
+        (e, i) => ({
+          ...e,
+          key: "end" + i,
+          ref: this._endCardRefs[i],
+          stars: starsFor(e.rating),
+          ratingLabel: e.rating ? e.rating + " out of 5" : undefined,
+          isCta: i === PortfolioLogic.ENDORSE.length - 1,
+          notCta: i !== PortfolioLogic.ENDORSE.length - 1,
+        })
+      ),
+      leaveThoughts: (ev) => {
+        ev?.stopPropagation?.();
+        openEndorsementDialog();
+      },
+      leaveHover: (ev) => {
+        const s = ev.currentTarget.querySelector("[data-lt-shine]");
+        if (!s || matchMedia("(prefers-reduced-motion: reduce)").matches)
+          return;
+        s.getAnimations().forEach((a) => a.cancel());
+        s.animate(
+          [
+            { transform: "translateX(0) skewX(-14deg)" },
+            { transform: "translateX(420%) skewX(-14deg)" },
+          ],
+          { duration: 700, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)" }
+        );
+      },
       sigStroke: this.props.sigStroke ?? 12,
-      sigSize: (this.props.sigSize ?? 62) / 100,
+      sigSize: this.state.mob
+        ? Math.min(1, ((this.props.sigSize ?? 62) / 100) * 1.55)
+        : (this.props.sigSize ?? 62) / 100,
       sigSpeed: this.props.sigSpeed ?? 1500,
       silOpacity: (this.props.silOpacity ?? 92) / 100,
       silImgOp:
@@ -3112,6 +3536,18 @@ export default class PortfolioLogic extends React.Component {
       sil1Ref: this.sil1Ref,
       tagRef: this.tagRef,
       tagHover: this._tagRoll,
+      goBackRef: this.goBackRef,
+      goBackHover: this._goBackRoll,
+      goBackLetters: "GO BACK"
+        .split("")
+        .map((ch) => ({ ch: ch === " " ? "\u00A0" : ch })),
+      goBackOp: gbOn && !this.state.mob ? 1 : 0,
+      goBackPE:
+        this.state.expanded !== null && !this.state.mob ? "auto" : "none",
+      goBackTf: gbOn ? "translateX(0)" : "translateX(calc(100% + 120px))",
+      goBackTr: gbOn
+        ? "transform 900ms cubic-bezier(0.22, 0.61, 0.36, 1), opacity 200ms ease"
+        : "transform 520ms cubic-bezier(0.55, 0, 0.75, 0.2), opacity 160ms ease 380ms",
       headRoll: this._headRoll,
       expLetters: "Experience".split("").map((ch) => ({ ch })),
       projLetters: "Projects".split("").map((ch) => ({ ch })),
@@ -3119,9 +3555,24 @@ export default class PortfolioLogic extends React.Component {
       tagLetters: heroTagline
         .split("")
         .map((ch) => ({ ch: ch === " " ? "\u00A0" : ch })),
-      tagX: (this.props.tagX ?? 4) + "vw",
+      tagX: this.state.mob ? "50%" : (this.props.tagX ?? 4) + "vw",
+      tagTf: this.state.mob ? "translateX(-50%)" : "none",
+      silDisp: this.state.mob ? "none" : "block",
+      ...(() => {
+        const on =
+          !!this.props.phonePreview && !/[?&]phone=1/.test(location.search);
+        const k = Math.min(1, ((innerHeight || 900) - 70) / 844);
+        return {
+          phoneOn: on,
+          pvScale: "scale(" + k.toFixed(3) + ")",
+          pvW: Math.round(390 * k) + "px",
+          pvH: Math.round(844 * k) + "px",
+        };
+      })(),
       tagY: (this.props.tagY ?? 6) + "vh",
-      tagSize: (this.props.tagSize ?? 85) + "px",
+      tagSize: this.state.mob
+        ? "min(" + (this.props.tagSize ?? 85) + "px, 11.5vw)"
+        : (this.props.tagSize ?? 85) + "px",
       sil2Ref: this.sil2Ref,
       sil1Size: (this.props.sil1Size ?? 19) + "vw",
       sil1X: (this.props.sil1X ?? 14) + "%",
@@ -3136,8 +3587,86 @@ export default class PortfolioLogic extends React.Component {
       sil2X: (this.props.sil2X ?? 0) + "vw",
       sil2Y: (this.props.sil2Y ?? 100) + "%",
       aboutEdge: (this.props.aboutEdge ?? 50) + "px",
-      aboutDirection:
-        (this.props.photoSide ?? "Right") === "Left" ? "row-reverse" : "row",
+      aboutDirection: this.state.mob
+        ? "column"
+        : (this.props.photoSide ?? "Right") === "Left"
+          ? "row-reverse"
+          : "row",
+      abEdge: this.state.mob ? "20px" : (this.props.aboutEdge ?? 50) + "px",
+      abSecAlign: this.state.mob ? "flex-start" : "center",
+      abJust: this.state.mob ? "flex-start" : "space-between",
+      abTxtFlex: this.state.mob ? "0 0 auto" : "1 1 260px",
+      abTxtW: this.state.mob ? "100%" : "auto",
+      abTxtAlign: this.state.mob ? "center" : "left",
+      abPMax: this.state.mob ? "none" : "48ch",
+      abGate: this.state.mob ? "0" : "1",
+      abPhW: this.state.mob
+        ? "min(64vw, 260px, calc((100vh - 470px) * 0.75))"
+        : "min(395px, 45%)",
+      ...(() => {
+        const M = !!this.state.mob;
+        return {
+          navySeam: M ? "-2px" : "0px",
+          tieH: M ? "150vh" : "240vh",
+          endTxtFs: "120px",
+          endTxtY: "-46",
+          endDeskDisp: M ? "none" : "inline",
+          endMobDisp: M ? "block" : "none",
+          ctHoverC: M ? "#F5EFE0" : "#C6A15B",
+          endCW: M ? "min(440px, 72vw)" : "min(440px, 80vw)",
+          endCMt: M ? "-105px" : "-150px",
+          endCGap: M ? "14px" : "20px",
+          endCPad: M ? "28px 26px 26px" : "44px 44px 40px",
+          endQFs: M ? "16px" : "21px",
+          endCtaGap: M ? "20px" : "28px",
+          endCtaMinH: M ? "120px" : "166px",
+          ctDisp: M ? "grid" : "flex",
+          ctCols: M ? "repeat(2, minmax(96px, auto))" : "none",
+          ctGap: M ? "36px 48px" : "40px 48px",
+          pjSecMinH: M ? "0px" : "100vh",
+          pjSecPad: M ? "56px 0 24px" : "72px 0 96px",
+          pjRowMinH: M ? "0px" : "max(600px, calc(100vh - 240px))",
+          secMinH: M ? "0px" : "100vh",
+          secGap: M ? "24px" : "56px",
+          certPad: M ? "32px 16px 8px" : "96px 24px",
+          certBr: M ? "block" : "inline",
+          certW: M ? "min(440px, 82vw)" : "min(440px, 62vw)",
+          certOutPad: M ? "7px" : "10px",
+          certInPad: M ? "10px 12px" : "20px 28px",
+          certGap: M ? "3px" : "8px",
+          cfIcon: M ? "20px" : "30px",
+          cfXs: M ? "9px" : "11px",
+          cfSm: M ? "10px" : "12px",
+          cfMd: M ? "11px" : "13px",
+          cfH3: M ? "15px" : "clamp(16px, 2vw, 22px)",
+          toolsMinH: M ? "0px" : "60vh",
+          toolsPad: M ? "40px 0 0" : "96px 0 0",
+          beltPad: M ? "12px 0 10px" : "28px 0 24px",
+          tGap: M ? "22px" : "56px",
+          tInGap: M ? "6px" : "12px",
+          tMinW: M ? "62px" : "96px",
+          tIcBox: M ? "24px" : "36px",
+          tIc: M ? "20px" : "30px",
+          tFs: M ? "11px" : "14px",
+        };
+      })(),
+      sigTop: this.state.mob ? "50%" : "40%",
+      stageH: this.state.mob ? "530vh" : "480vh",
+      pjH2Align: this.state.mob ? "center" : "flex-start",
+      pjH2Fs: this.state.mob ? "min(120px, 24vw)" : "clamp(120px, 17vw, 300px)",
+      magMinH: this.state.mob ? "0px" : "420px",
+      magTouch: this.state.mob ? "pan-y" : "none",
+      pjStR: this.state.mob ? "0px" : "66px",
+      pjStB: this.state.mob ? "68px" : "0px",
+      railL: this.state.mob ? "0px" : "calc(50% - 33px + var(--CW) / 2 + 22px)",
+      railT: this.state.mob ? "auto" : "var(--ST)",
+      railW: this.state.mob ? "100%" : "44px",
+      railDir: this.state.mob ? "row" : "column",
+      arrPrevTf: this.state.mob ? "rotate(180)" : "rotate(-90)",
+      arrNextTf: this.state.mob ? "rotate(0)" : "rotate(90)",
+      pjDescPad: this.state.mob
+        ? "28px 20px 24px"
+        : "0 clamp(24px, 6vw, 120px) 24px clamp(24px, 3vw, 48px)",
       photoWidth: (this.props.photoWidth ?? 360) + "px",
       photoAspect: aspects[this.props.photoAspect ?? "3:4"] || "3 / 4",
       photoShadow:

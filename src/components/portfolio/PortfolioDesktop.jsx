@@ -55,6 +55,42 @@ function CubeLetters({ letters, hideSecondFace }) {
   ));
 }
 
+/** Light that follows the pointer across a tilting card (driven by --mx/--my). */
+function Sheen({ radius = 0, strength = 0.5 }) {
+  return (
+    <div
+      data-sheen=""
+      aria-hidden="true"
+      style={{
+        position: "absolute",
+        inset: 0,
+        borderRadius: radius,
+        pointerEvents: "none",
+        opacity: 0,
+        background: `radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, ${strength}), rgba(255, 255, 255, 0) 60%)`,
+      }}
+    />
+  );
+}
+
+/** Film-grain texture laid over a surface. */
+function Grain({ opacity, style }) {
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        position: "absolute",
+        inset: 0,
+        pointerEvents: "none",
+        background: "url('/design/grain.png') repeat",
+        backgroundSize: "180px 180px",
+        opacity,
+        ...style,
+      }}
+    />
+  );
+}
+
 const fadeBottom =
   "linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%)";
 const sectionHeading = {
@@ -266,7 +302,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
 
         <div
           ref={v.stageRef}
-          style={{ position: "relative", width: "100%", height: "480vh" }}
+          style={{ position: "relative", width: "100%", height: v.stageH }}
         >
           <div
             style={{
@@ -289,6 +325,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
             position: "relative",
             isolation: "isolate",
             background: "#000046",
+            marginTop: v.navySeam,
           }}
         >
           <div
@@ -326,6 +363,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
                   willChange: "transform",
                 }}
               />
+              <Grain opacity={0.5} />
               <div
                 data-flat=""
                 style={{
@@ -398,6 +436,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
         <div
           aria-hidden="true"
           style={{
+            display: v.silDisp,
             position: "absolute",
             left: v.sil1X,
             top: v.sil1Y,
@@ -425,6 +464,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
         <div
           aria-hidden="true"
           style={{
+            display: v.silDisp,
             position: "absolute",
             right: v.sil2X,
             top: v.sil2Y,
@@ -451,11 +491,14 @@ export default class PortfolioDesktop extends PortfolioLogic {
         <div
           ref={v.tagRef}
           onMouseEnter={v.tagHover}
+          onClick={v.tagHover}
           aria-label={v.tagLetters.map((l) => l.ch).join("")}
           style={{
             position: "absolute",
             left: v.tagX,
             bottom: v.tagY,
+            transform: v.tagTf,
+            whiteSpace: "nowrap",
             zIndex: 3,
             fontFamily: DISPLAY,
             fontSize: v.tagSize,
@@ -497,7 +540,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
           style={{
             position: "absolute",
             left: 0,
-            top: "40%",
+            top: v.sigTop,
             transform: "translateY(-50%)",
             width: "100%",
             height: "58vh",
@@ -528,16 +571,17 @@ export default class PortfolioDesktop extends PortfolioLogic {
           display: "flex",
           height: "100%",
           width: "100%",
-          alignItems: "center",
+          alignItems: v.abSecAlign,
           justifyContent: "center",
-          background: "var(--cream)",
+          overflowX: "clip",
+          background: "#FFFFFF",
           color: "var(--navy)",
           transform: "translateY(100%)",
           willChange: "transform",
           paddingTop: 96,
           paddingBottom: 96,
-          paddingLeft: v.aboutEdge,
-          paddingRight: v.aboutEdge,
+          paddingLeft: v.abEdge,
+          paddingRight: v.abEdge,
         }}
       >
         <div
@@ -545,7 +589,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
             display: "flex",
             flexWrap: "wrap",
             alignItems: "center",
-            justifyContent: "space-between",
+            justifyContent: v.abJust,
             gap: "clamp(40px, 6vw, 96px)",
             width: "100%",
             flexDirection: v.aboutDirection,
@@ -555,12 +599,13 @@ export default class PortfolioDesktop extends PortfolioLogic {
             ref={v.aboutTextRef}
             style={{
               position: "relative",
-              flex: "1 1 260px",
+              flex: v.abTxtFlex,
+              width: v.abTxtW,
               minWidth: 0,
               display: "flex",
               flexDirection: "column",
               gap: 24,
-              textAlign: "left",
+              textAlign: v.abTxtAlign,
             }}
           >
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -581,7 +626,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
             <p
               data-reveal="1"
               style={{
-                maxWidth: "48ch",
+                maxWidth: v.abPMax,
                 fontSize: 16,
                 lineHeight: 1.65,
                 margin: 0,
@@ -607,10 +652,12 @@ export default class PortfolioDesktop extends PortfolioLogic {
               zIndex: 6,
               willChange: "transform",
               flex: "0 1 auto",
-              width: "min(395px, 45%)",
+              width: v.abPhW,
             }}
           >
             <div
+              data-tilt="7"
+              data-gate={v.abGate}
               style={{
                 position: "relative",
                 width: "100%",
@@ -618,6 +665,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 borderRadius: 28,
                 background: "rgba(0, 0, 104, 0.08)",
                 boxShadow: v.photoShadow,
+                willChange: "transform",
               }}
             >
               <PhotoSlot
@@ -626,6 +674,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 radius={28}
                 label="Portrait coming soon"
               />
+              <Sheen radius={28} strength={0.5} />
             </div>
           </div>
         </div>
@@ -701,6 +750,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 WebkitMaskImage: blurEdges,
               }}
             />
+            <Grain opacity={0.45} />
           </div>
           <div
             ref={v.zoomRef}
@@ -762,7 +812,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
               style={{
                 position: "absolute",
                 inset: 0,
-                transform: "translateX(100%)",
+                transform: v.slide0,
                 willChange: "transform",
               }}
             >
@@ -780,10 +830,47 @@ export default class PortfolioDesktop extends PortfolioLogic {
                   WebkitMaskImage: v.tlMask,
                 }}
               >
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    left: 0,
+                    top: 0,
+                    width: v.tlWidth,
+                    height: v.tlHeight,
+                    transform: v.ghostPan,
+                    opacity: v.railOp,
+                    transition: `transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1), ${v.railOpTr}`,
+                    pointerEvents: "none",
+                  }}
+                >
+                  {v.tlGhosts.map((g) => (
+                    <span
+                      key={g.label}
+                      style={{
+                        position: "absolute",
+                        left: g.l,
+                        top: g.t,
+                        transform: g.tf,
+                        fontFamily: DISPLAY,
+                        fontSize: g.fs,
+                        lineHeight: 1,
+                        letterSpacing: "0.01em",
+                        color: "rgba(0, 0, 104, 0.05)",
+                        WebkitTextStroke: "1.5px rgba(198, 161, 91, 0.55)",
+                        whiteSpace: "nowrap",
+                        userSelect: "none",
+                      }}
+                    >
+                      {g.label}
+                    </span>
+                  ))}
+                </div>
                 {this.renderTimeline(v)}
               </div>
               {this.renderRoleCards(v)}
             </div>
+            {this.renderGoBack(v)}
           </div>
           <span
             ref={v.zoomTxtRef}
@@ -878,6 +965,30 @@ export default class PortfolioDesktop extends PortfolioLogic {
             transition: railEase,
           }}
         />
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            opacity: v.railOp,
+            transition: v.railOpTr,
+            pointerEvents: "none",
+          }}
+        >
+          {v.tlTicks.map((k, i) => (
+            <span
+              key={i}
+              style={{
+                position: "absolute",
+                left: k.l,
+                top: k.t,
+                width: k.w,
+                height: k.h,
+                background: "var(--gold)",
+              }}
+            />
+          ))}
+        </div>
         {v.tlYears.map((y) => (
           <div
             key={y.label}
@@ -925,7 +1036,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
             top: v.endT,
             display: "flex",
             flexDirection: v.endDir,
-            alignItems: "flex-start",
+            alignItems: v.endAlign,
             gap: 14,
             transform: v.endTf,
             opacity: v.railOp,
@@ -996,6 +1107,23 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 transition: role.stemTr,
               }}
             />
+            <span
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                left: -11,
+                top: -11,
+                width: 22,
+                height: 22,
+                boxSizing: "border-box",
+                borderRadius: "50%",
+                background: role.nodeFill,
+                border: `4px solid ${role.lineColor}`,
+                transform: role.nodeT,
+                transition:
+                  "transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1), background 300ms, border-color 300ms",
+              }}
+            />
             <div
               onMouseEnter={role.onEnter}
               onMouseMove={role.onMove}
@@ -1018,7 +1146,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 style={{
                   clipPath: role.ulClip,
                   fontFamily: SERIF,
-                  fontSize: "clamp(22px, 2vw, 28px)",
+                  fontSize: role.lfs,
                   fontWeight: 600,
                   lineHeight: 1.2,
                   letterSpacing: "-0.015em",
@@ -1040,7 +1168,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
                   left: role.subL,
                   right: role.subR,
                   top: "100%",
-                  fontSize: 15,
+                  fontSize: role.sfs,
                   fontWeight: 400,
                   letterSpacing: "0.01em",
                   color: "var(--navy)",
@@ -1093,16 +1221,18 @@ export default class PortfolioDesktop extends PortfolioLogic {
               <p style={{ fontSize: 13, color: "var(--navy)", margin: 0 }}>
                 {role.meta}
               </p>
-              <p
-                style={{
-                  fontSize: 14,
-                  lineHeight: 1.6,
-                  color: "rgba(59, 38, 24, 0.9)",
-                  margin: 0,
-                }}
-              >
-                {role.peek}
-              </p>
+              {role.hasPeek && (
+                <p
+                  style={{
+                    fontSize: 14,
+                    lineHeight: 1.6,
+                    color: "rgba(59, 38, 24, 0.9)",
+                    margin: 0,
+                  }}
+                >
+                  {role.peek}
+                </p>
+              )}
               <p style={role.detailStyle}>{role.detail}</p>
             </div>
           </div>
@@ -1115,10 +1245,15 @@ export default class PortfolioDesktop extends PortfolioLogic {
             style={{
               position: "absolute",
               zIndex: 40,
-              left: "clamp(50px, 10vw, 200px)",
+              left: v.descL,
+              right: v.descR,
               top: v.descTop,
               width: v.descW,
-              bottom: 24,
+              bottom: v.descB,
+              overflowY: v.descOv,
+              overscrollBehavior: "contain",
+              scrollbarWidth: "none",
+              textAlign: v.descAlign,
               display: "flex",
               flexDirection: "column",
               gap: 16,
@@ -1132,7 +1267,8 @@ export default class PortfolioDesktop extends PortfolioLogic {
               style={{
                 position: "relative",
                 width: "100%",
-                height: 120,
+                height: v.descPhH,
+                aspectRatio: v.descPhAR,
                 flex: "0 0 auto",
                 borderRadius: 16,
                 overflow: "hidden",
@@ -1145,12 +1281,12 @@ export default class PortfolioDesktop extends PortfolioLogic {
             <div
               data-detail-scroll="true"
               style={{
-                flex: "1 1 auto",
+                flex: v.dsFlex,
                 minHeight: 0,
-                overflowY: "auto",
+                overflowY: v.dsOv,
                 scrollbarWidth: "none",
-                maskImage: fadeBottom,
-                WebkitMaskImage: fadeBottom,
+                maskImage: v.dsMask,
+                WebkitMaskImage: v.dsMask,
               }}
             >
               <div
@@ -1185,17 +1321,19 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 >
                   {role.meta}
                 </p>
-                <p
-                  data-reveal="1"
-                  style={{
-                    fontSize: 19,
-                    lineHeight: 1.6,
-                    color: "#3B2618",
-                    margin: 0,
-                  }}
-                >
-                  {role.peek}
-                </p>
+                {role.hasPeek && (
+                  <p
+                    data-reveal="1"
+                    style={{
+                      fontSize: 19,
+                      lineHeight: 1.6,
+                      color: "#3B2618",
+                      margin: 0,
+                    }}
+                  >
+                    {role.peek}
+                  </p>
+                )}
                 <p
                   data-reveal="1"
                   style={{
@@ -1219,43 +1357,104 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 />
               </div>
             </div>
+            {v.mobGoBack && (
+              <button
+                type="button"
+                onClick={v.mobBack}
+                aria-label="Go back"
+                style={{
+                  flex: "0 0 auto",
+                  alignSelf: "center",
+                  margin: "24px 0 32px",
+                  padding: "8px 16px",
+                  minHeight: 48,
+                  border: 0,
+                  background: "transparent",
+                  fontFamily: DISPLAY,
+                  fontSize: 56,
+                  lineHeight: 1,
+                  letterSpacing: "0.01em",
+                  textTransform: "uppercase",
+                  color: "var(--navy)",
+                  cursor: "pointer",
+                  opacity: v.mobGoBackOp,
+                  transform: v.mobGoBackTf,
+                  transition:
+                    "opacity 400ms ease, transform 600ms cubic-bezier(0.22, 0.61, 0.36, 1)",
+                }}
+              >
+                Go back
+              </button>
+            )}
           </div>
         ))}
       </>
     );
   }
 
+  /** Desktop "Go back" control that closes an open experience entry. */
+  renderGoBack(v) {
+    return (
+      <div
+        ref={v.goBackRef}
+        onMouseEnter={v.goBackHover}
+        aria-label="Go back"
+        style={{
+          position: "absolute",
+          zIndex: 30,
+          right: "clamp(20px, 2.5vw, 44px)",
+          top: "50%",
+          width: "1em",
+          height: 0,
+          fontFamily: DISPLAY,
+          fontSize: "clamp(56px, 6vw, 104px)",
+          fontWeight: 400,
+          lineHeight: 1,
+          letterSpacing: "0.01em",
+          textTransform: "uppercase",
+          color: "var(--navy)",
+          cursor: "pointer",
+          userSelect: "none",
+          opacity: v.goBackOp,
+          pointerEvents: v.goBackPE,
+          transform: v.goBackTf,
+          transition: v.goBackTr,
+        }}
+      >
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: 0,
+            display: "flex",
+            whiteSpace: "nowrap",
+            transform: "translate(-50%, -50%) rotate(90deg)",
+          }}
+        >
+          <CubeLetters letters={v.goBackLetters} />
+        </div>
+      </div>
+    );
+  }
+
   renderProjects(v) {
-    const arrow = (dir, label, onClick) => (
-      <g
-        className="pf-mag-arrow"
+    const railButton = (dir, label, onClick, tf) => (
+      <button
+        type="button"
+        className="pf-rail-btn"
         data-mag-arrow={dir}
-        role="button"
         aria-label={label}
         onClick={onClick}
       >
-        <circle
-          data-btn=""
-          r="22"
-          style={{
-            fill: "var(--sf)",
-            stroke: "var(--gold)",
-            strokeWidth: 2.5,
-            transition: "fill 200ms ease",
-          }}
-        />
-        <path
-          data-arrow=""
-          d="M-6 -10 L2 -10 L10 0 L2 10 L-6 10 L2 0 Z"
-          style={{
-            fill: "var(--ar)",
-            stroke: "var(--ar)",
-            strokeWidth: 1.5,
-            strokeLinejoin: "round",
-            transition: "fill 200ms ease, stroke 200ms ease",
-          }}
-        />
-      </g>
+        <svg aria-hidden="true" width="20" height="20" viewBox="-12 -12 24 24">
+          <path
+            d="M-6 -10 L2 -10 L10 0 L2 10 L-6 10 L2 0 Z"
+            transform={tf}
+            fill="currentColor"
+          />
+        </svg>
+      </button>
     );
     const kickerPart = (key, content, translate) => (
       <span
@@ -1277,13 +1476,13 @@ export default class PortfolioDesktop extends PortfolioLogic {
           position: "relative",
           background: "transparent",
           display: "flex",
-          minHeight: "100vh",
+          minHeight: v.pjSecMinH,
           width: "100%",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "flex-start",
           gap: 0,
-          padding: "72px 0 96px",
+          padding: v.pjSecPad,
           overflowX: "clip",
         }}
       >
@@ -1292,9 +1491,9 @@ export default class PortfolioDesktop extends PortfolioLogic {
           style={{
             position: "relative",
             zIndex: 0,
-            alignSelf: "flex-start",
+            alignSelf: v.pjH2Align,
             fontFamily: DISPLAY,
-            fontSize: "clamp(120px, 17vw, 300px)",
+            fontSize: v.pjH2Fs,
             fontWeight: 400,
             lineHeight: 1,
             letterSpacing: "0.01em",
@@ -1318,7 +1517,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
             display: "grid",
             gridTemplateColumns: "minmax(0, 560px) minmax(0, 1fr)",
             alignItems: "start",
-            minHeight: "max(600px, calc(100vh - 240px))",
+            minHeight: v.pjRowMinH,
             marginTop: "calc(clamp(120px, 17vw, 300px) * -0.32)",
           }}
         >
@@ -1328,136 +1527,152 @@ export default class PortfolioDesktop extends PortfolioLogic {
             style={{
               position: "relative",
               alignSelf: "stretch",
-              minHeight: 440,
-              overflow: "visible",
-              clipPath: "inset(0 -48px 0 0)",
+              minHeight: v.magMinH,
               cursor: "grab",
-              touchAction: "none",
+              touchAction: v.magTouch,
               userSelect: "none",
               outline: "none",
-              "--R": "280px",
-              "--B": "42px",
-              "--TL": "220px",
-              "--TH": "60px",
+              "--CW": "360px",
+              "--CH": "224px",
+              "--RZ": "400px",
+              "--ST": "0px",
             }}
           >
-            <svg
+            <div
+              data-stage=""
               style={{
                 position: "absolute",
                 left: 0,
-                top: "50%",
-                width: 1,
-                height: 1,
-                overflow: "visible",
+                right: v.pjStR,
+                top: "var(--ST)",
+                bottom: v.pjStB,
+                perspective: 1400,
                 pointerEvents: "none",
               }}
             >
-              {arrow("1", "Previous project", v.magPrev)}
-              {arrow("-1", "Next project", v.magNext)}
-            </svg>
-            <div
-              data-rotor=""
-              style={{
-                position: "absolute",
-                left: 0,
-                top: "50%",
-                width: 0,
-                height: 0,
-                willChange: "transform",
-              }}
-            >
-              <svg
-                aria-hidden="true"
+              <div
+                data-rotor=""
                 style={{
                   position: "absolute",
-                  left: 0,
-                  top: 0,
-                  width: 1,
-                  height: 1,
-                  overflow: "visible",
+                  left: "50%",
+                  top: "50%",
+                  width: 0,
+                  height: 0,
+                  transformStyle: "preserve-3d",
+                  willChange: "transform",
                 }}
               >
-                <path data-ring-path="" fill="var(--gold)" />
-              </svg>
-              {v.magTabs.map((t) => (
-                <div
-                  key={t.key}
-                  data-slot={t.slot}
-                  style={{
-                    position: "absolute",
-                    left: 0,
-                    top: 0,
-                    width: "var(--TL)",
-                    height: "var(--TH)",
-                    transformOrigin: "0 0",
-                    transform: t.tf,
-                    pointerEvents: "none",
-                  }}
-                >
+                {v.magTabs.map((t) => (
                   <div
-                    data-card=""
+                    key={t.key}
+                    data-slot={t.slot}
                     style={{
                       position: "absolute",
-                      left: 0,
-                      top: 0,
-                      width: 0,
-                      height: "100%",
-                      boxSizing: "border-box",
-                      display: "flex",
-                      alignItems: "center",
-                      padding: "0 22px",
-                      overflow: "hidden",
-                      border: "2px solid var(--gold)",
-                      borderRadius: "50%",
-                      background: "var(--navy)",
-                      color: "var(--gold)",
+                      left: "calc(var(--CW) / -2)",
+                      top: "calc(var(--CH) / -2)",
+                      width: "var(--CW)",
+                      height: "var(--CH)",
+                      transform: t.tf,
+                      backfaceVisibility: "hidden",
+                      WebkitBackfaceVisibility: "hidden",
                       pointerEvents: "auto",
                       cursor: "pointer",
                     }}
                   >
                     <div
-                      data-card-img=""
+                      data-face=""
+                      data-tilt="6"
+                      data-gate="0"
                       style={{
                         position: "absolute",
-                        left: 0,
-                        top: 0,
-                        width: "calc(var(--B) + var(--TL) + 52px)",
-                        height: "calc(var(--TH) + 16px)",
-                        opacity: 0,
-                        color: "var(--gold)",
+                        inset: 0,
+                        borderRadius: 14,
+                        overflow: "hidden",
+                        background: "#000046",
+                        boxShadow:
+                          "0 0 0 1.5px rgba(245, 239, 224, 0.75), 0 30px 60px rgba(0, 0, 30, 0.5)",
                       }}
                     >
-                      {t.photo ? (
-                        <PhotoSlot src={t.photo} alt={t.title} radius={0} />
-                      ) : (
-                        <div className="pf-tab-placeholder">{t.title}</div>
-                      )}
+                      <div
+                        data-par=""
+                        style={{
+                          filter: "grayscale(1)",
+                          position: "absolute",
+                          top: "-14%",
+                          bottom: "-14%",
+                          left: "-8%",
+                          right: "-8%",
+                          transform:
+                            "translate3d(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -6px + var(--pa, 0) * 14px), 0)",
+                          willChange: "transform",
+                        }}
+                      >
+                        {t.photo ? (
+                          <PhotoSlot src={t.photo} alt={t.title} radius={0} />
+                        ) : (
+                          <div className="pf-tab-placeholder">{t.title}</div>
+                        )}
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          borderRadius: 14,
+                          pointerEvents: "none",
+                          boxShadow:
+                            "inset 0 0 0 1px rgba(0, 0, 30, 0.9), inset 0 14px 22px -6px rgba(0, 0, 24, 0.85), inset 0 -10px 18px -8px rgba(0, 0, 24, 0.6), inset 10px 0 18px -10px rgba(0, 0, 24, 0.6), inset -10px 0 18px -10px rgba(0, 0, 24, 0.6), inset 0 0 70px rgba(0, 0, 40, 0.45)",
+                          background:
+                            "linear-gradient(180deg, rgba(245, 239, 224, 0.07), rgba(245, 239, 224, 0) 22%)",
+                        }}
+                      />
+                      <Sheen strength={0.45} />
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
             <div
-              data-mag-num=""
+              data-mag-rail=""
               style={{
                 position: "absolute",
-                left: "calc(var(--R) * 0.09)",
-                top: "50%",
-                transform: "translateY(-50%)",
+                left: v.railL,
+                top: v.railT,
+                bottom: 0,
+                width: v.railW,
                 display: "flex",
-                alignItems: "baseline",
-                fontFamily: DISPLAY,
-                lineHeight: 1,
-                color: "var(--gold)",
-                pointerEvents: "none",
+                flexDirection: v.railDir,
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 18,
               }}
             >
-              <span style={{ fontSize: "calc(var(--R) * 0.28)" }}>
-                {v.pNum}
-              </span>
-              <span style={{ fontSize: "calc(var(--R) * 0.12)", opacity: 0.6 }}>
-                /{v.pTotal}
-              </span>
+              {railButton("1", "Previous project", v.magPrev, v.arrPrevTf)}
+              <div
+                aria-hidden="true"
+                style={{
+                  display: "flex",
+                  flexDirection: v.railDir,
+                  alignItems: "center",
+                  gap: 10,
+                }}
+              >
+                {v.pjTicks.map((tk) => (
+                  <span
+                    key={tk.key}
+                    style={{
+                      display: "block",
+                      width: tk.w,
+                      height: 3,
+                      background: "var(--cream)",
+                      opacity: tk.o,
+                      transition:
+                        "width 300ms cubic-bezier(0.22, 0.61, 0.36, 1), opacity 300ms ease",
+                    }}
+                  />
+                ))}
+              </div>
+              {railButton("-1", "Next project", v.magNext, v.arrNextTf)}
             </div>
           </div>
           <div
@@ -1465,7 +1680,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
             style={{
               position: "relative",
               maxWidth: 820,
-              padding: "0 clamp(24px, 6vw, 120px) 24px clamp(24px, 3vw, 48px)",
+              padding: v.pjDescPad,
               visibility: v.pjVis,
             }}
           >
@@ -1648,25 +1863,32 @@ export default class PortfolioDesktop extends PortfolioLogic {
         data-screen-label="Certifications"
         style={{
           display: "flex",
-          minHeight: "100vh",
+          minHeight: v.secMinH,
           width: "100%",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          gap: 56,
-          padding: "96px 24px",
+          gap: v.secGap,
+          padding: v.certPad,
           background: "transparent",
-          overflow: "hidden",
+          overflow: "clip",
         }}
       >
-        <h2 style={sectionHeading}>Certifications &amp; Awards</h2>
+        <h2
+          data-rv=""
+          className="pf-rise"
+          style={{ ...sectionHeading, textAlign: "center" }}
+        >
+          Certifications <span style={{ display: v.certBr }}>&amp; Awards</span>
+        </h2>
         <div
           ref={v.certStageRef}
           style={{
             position: "relative",
             width: "100%",
             maxWidth: 1200,
-            height: "calc(min(440px, 62vw) * 0.7 + 120px)",
+            height: `calc(${v.certW} * 0.7 + 120px)`,
+            perspective: 1400,
             touchAction: "pan-y",
             cursor: "grab",
             userSelect: "none",
@@ -1680,11 +1902,11 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 position: "absolute",
                 left: "50%",
                 top: 24,
-                width: "min(440px, 62vw)",
+                width: v.certW,
                 aspectRatio: "10 / 7",
-                marginLeft: "calc(min(440px, 62vw) / -2)",
+                marginLeft: `calc(${v.certW} / -2)`,
                 boxSizing: "border-box",
-                padding: 10,
+                padding: v.certOutPad,
                 borderRadius: 6,
                 background: "var(--cream)",
                 color: "var(--navy)",
@@ -1695,7 +1917,20 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 willChange: "transform",
               }}
             >
-              <CertificateFace cert={c} number={c.n} />
+              <CertificateFace
+                cert={c}
+                number={c.n}
+                sizes={{
+                  icon: v.cfIcon,
+                  xs: v.cfXs,
+                  sm: v.cfSm,
+                  md: v.cfMd,
+                  h3: v.cfH3,
+                  gap: v.certGap,
+                  pad: v.certInPad,
+                }}
+              />
+              <Sheen radius={6} strength={0.5} />
             </article>
           ))}
         </div>
@@ -1710,23 +1945,30 @@ export default class PortfolioDesktop extends PortfolioLogic {
         style={{
           background: "transparent",
           display: "flex",
-          minHeight: "60vh",
+          minHeight: v.toolsMinH,
           width: "100%",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "flex-end",
-          gap: 56,
-          padding: "96px 0 0",
+          gap: v.secGap,
+          padding: v.toolsPad,
         }}
       >
-        <h2 style={{ ...sectionHeading, padding: "0 24px" }}>Tools I Use</h2>
+        <h2
+          data-rv=""
+          className="pf-rise"
+          style={{ ...sectionHeading, padding: "0 24px" }}
+        >
+          Tools I Use
+        </h2>
         <div
           ref={v.toolBeltRef}
+          data-dock=""
           style={{
             position: "relative",
             width: "100%",
             overflow: "hidden",
-            padding: "28px 0 24px",
+            padding: v.beltPad,
             background: "#FFFFFF",
             cursor: "grab",
             touchAction: "pan-y",
@@ -1738,9 +1980,9 @@ export default class PortfolioDesktop extends PortfolioLogic {
             style={{
               display: "flex",
               alignItems: "flex-start",
-              gap: 56,
+              gap: v.tGap,
               width: "max-content",
-              paddingRight: 56,
+              paddingRight: v.tGap,
               willChange: "transform",
               transform: "translate3d(-33.333%, 0, 0)",
             }}
@@ -1753,25 +1995,26 @@ export default class PortfolioDesktop extends PortfolioLogic {
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
-                  gap: 12,
-                  minWidth: 96,
+                  gap: v.tInGap,
+                  minWidth: v.tMinW,
                   textAlign: "center",
                   userSelect: "none",
+                  transformOrigin: "50% 100%",
                 }}
               >
                 <div
                   style={{
                     display: "flex",
-                    height: 36,
+                    height: v.tIcBox,
                     alignItems: "center",
                     justifyContent: "center",
-                    gap: 8,
+                    gap: 6,
                   }}
                 >
                   {t.icons.map((Icon, i) => (
                     <Icon
                       key={i}
-                      size={30}
+                      size={v.tIc}
                       color="var(--navy)"
                       aria-hidden="true"
                     />
@@ -1779,7 +2022,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 </div>
                 <span
                   style={{
-                    fontSize: 14,
+                    fontSize: v.tFs,
                     whiteSpace: "nowrap",
                     color: "var(--navy)",
                   }}
@@ -1797,10 +2040,36 @@ export default class PortfolioDesktop extends PortfolioLogic {
   renderEndorsements(v) {
     const tieText = {
       fontFamily: SERIF,
-      fontSize: 120,
+      fontSize: v.endTxtFs,
       fontWeight: 600,
       letterSpacing: "-0.02em",
     };
+    const phoneTieText = {
+      fontFamily: SERIF,
+      fontSize: 48,
+      fontWeight: 600,
+      letterSpacing: "-0.01em",
+    };
+    const grain = (id) => (
+      <defs>
+        <pattern id={id} patternUnits="userSpaceOnUse" width="250" height="250">
+          <image
+            href="/design/grain.png"
+            width="250"
+            height="250"
+            preserveAspectRatio="none"
+          />
+        </pattern>
+      </defs>
+    );
+    const tieSvg = (display) => ({
+      display,
+      position: "absolute",
+      inset: 0,
+      width: "100%",
+      height: "100%",
+      overflow: "visible",
+    });
     return (
       <section
         data-screen-label="Endorsements"
@@ -1829,7 +2098,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
               position: "absolute",
               left: "50%",
               top: 0,
-              height: "240vh",
+              height: v.tieH,
               aspectRatio: "3456 / 4936",
               transform: "translateX(-50%)",
               zIndex: 2,
@@ -1840,14 +2109,9 @@ export default class PortfolioDesktop extends PortfolioLogic {
             <svg
               viewBox="0 0 2100 3000"
               preserveAspectRatio="none"
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                overflow: "visible",
-              }}
+              style={tieSvg(v.endDeskDisp)}
             >
+              {grain("endGrainA")}
               <polygon
                 points="-4000,-10 700,-10 600,501 -4000,3247"
                 fill="var(--navy)"
@@ -1856,10 +2120,20 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 points="6100,-10 1400,-10 1500,501 6100,3247"
                 fill="var(--navy)"
               />
+              <g opacity="0.5">
+                <polygon
+                  points="-4000,-10 700,-10 600,501 -4000,3247"
+                  fill="url(#endGrainA)"
+                />
+                <polygon
+                  points="6100,-10 1400,-10 1500,501 6100,3247"
+                  fill="url(#endGrainA)"
+                />
+              </g>
               <text
                 transform="translate(430 602) rotate(-30.8)"
                 x="0"
-                y="-46"
+                y={v.endTxtY}
                 textAnchor="end"
                 fill="var(--cream)"
                 style={tieText}
@@ -1869,7 +2143,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
               <text
                 transform="translate(1670 602) rotate(30.8)"
                 x="0"
-                y="-46"
+                y={v.endTxtY}
                 textAnchor="start"
                 fill="var(--cream)"
                 style={tieText}
@@ -1887,6 +2161,59 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 background: "var(--navy)",
               }}
             />
+            <svg
+              viewBox="0 0 2100 3000"
+              preserveAspectRatio="none"
+              style={tieSvg(v.endMobDisp)}
+            >
+              {grain("endGrainM")}
+              <polygon
+                points="-4000,-10 785,-10 1001,249 -4000,3235"
+                fill="var(--navy)"
+              />
+              <polygon
+                points="6130,-10 1345,-10 1129,249 6130,3235"
+                fill="var(--navy)"
+              />
+              <g opacity="0.5">
+                <polygon
+                  points="-4000,-10 785,-10 1001,249 -4000,3235"
+                  fill="url(#endGrainM)"
+                />
+                <polygon
+                  points="6130,-10 1345,-10 1129,249 6130,3235"
+                  fill="url(#endGrainM)"
+                />
+              </g>
+              <polygon
+                points="-4000,3084 917,148 982,226 -4000,3200"
+                fill="#FFFFFF"
+              />
+              <polygon
+                points="6130,3084 1213,148 1148,226 6130,3200"
+                fill="#FFFFFF"
+              />
+              <text
+                transform="translate(924 202) rotate(-30.8)"
+                x="0"
+                y="16"
+                textAnchor="end"
+                fill="var(--navy)"
+                style={phoneTieText}
+              >
+                Endorsements
+              </text>
+              <text
+                transform="translate(1206 202) rotate(30.8)"
+                x="0"
+                y="16"
+                textAnchor="start"
+                fill="var(--navy)"
+                style={phoneTieText}
+              >
+                from you ♥︎
+              </text>
+            </svg>
             <img
               src="/design/tie-navy.webp"
               alt=""
@@ -1910,17 +2237,25 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 overflow: "visible",
               }}
             >
-              <polygon
-                points="760,-10 785,-10 1006,255 760,255"
-                fill="#FFFFFF"
-              />
-              <polygon
-                points="1346,-10 1370,-10 1370,255 1124,255"
-                fill="#FFFFFF"
-              />
+              <g style={{ display: v.endDeskDisp }}>
+                <polygon
+                  points="760,-10 785,-10 1006,255 760,255"
+                  fill="#FFFFFF"
+                />
+                <polygon
+                  points="1346,-10 1370,-10 1370,255 1124,255"
+                  fill="#FFFFFF"
+                />
+              </g>
+              {grain("endGrainB")}
               <polygon
                 points="785,-10 1346,-10 1118,262 1012,262"
                 fill="var(--navy)"
+              />
+              <polygon
+                points="785,-10 1346,-10 1118,262 1012,262"
+                fill="url(#endGrainB)"
+                opacity="0.5"
               />
             </svg>
           </div>
@@ -1932,9 +2267,9 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 position: "absolute",
                 left: "50%",
                 top: "50%",
-                width: "min(440px, 80vw)",
-                marginLeft: "calc(min(440px, 80vw) / -2)",
-                marginTop: -150,
+                width: v.endCW,
+                marginLeft: `calc(${v.endCW} / -2)`,
+                marginTop: v.endCMt,
                 transformStyle: "preserve-3d",
                 visibility: "hidden",
                 willChange: "transform",
@@ -1944,7 +2279,52 @@ export default class PortfolioDesktop extends PortfolioLogic {
                 endorsement={e}
                 stars={e.stars}
                 ratingLabel={e.ratingLabel}
+                quoteSize={v.endQFs}
+                sweep
+                cta={
+                  e.isCta && (
+                    <div
+                      style={{
+                        position: "relative",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: v.endCtaGap,
+                        minHeight: v.endCtaMinH,
+                        textAlign: "center",
+                      }}
+                    >
+                      <p
+                        style={{
+                          fontFamily: SERIF,
+                          fontSize: v.endQFs,
+                          lineHeight: 1.45,
+                          letterSpacing: "-0.01em",
+                          color: "var(--navy)",
+                          margin: 0,
+                          textWrap: "pretty",
+                        }}
+                      >
+                        Share your experience on working with Luka
+                      </p>
+                      <button
+                        type="button"
+                        className="pf-leave-btn"
+                        onClick={v.leaveThoughts}
+                        onMouseEnter={v.leaveHover}
+                      >
+                        <span data-lt-shine="" aria-hidden="true" />
+                        <span style={{ position: "relative" }}>
+                          Leave your thoughts...
+                        </span>
+                      </button>
+                    </div>
+                  )
+                }
                 style={{
+                  gap: v.endCGap,
+                  padding: v.endCPad,
                   transform: "translateZ(0.5px)",
                   boxShadow:
                     "0 30px 60px rgba(0, 0, 40, 0.18), 0 8px 18px rgba(0, 0, 40, 0.10)",
@@ -1982,17 +2362,7 @@ export default class PortfolioDesktop extends PortfolioLogic {
               </div>
             </article>
           ))}
-          <div
-            style={{
-              position: "absolute",
-              left: "50%",
-              bottom: 36,
-              transform: "translateX(-50%)",
-              zIndex: 5,
-            }}
-          >
-            <EndorsementDialog />
-          </div>
+          <EndorsementDialog />
         </div>
       </section>
     );
@@ -2038,32 +2408,65 @@ export default class PortfolioDesktop extends PortfolioLogic {
             justifyContent: "center",
             gap: 48,
             padding: "0 24px",
-            background: "var(--navy)",
+            background: "#000046",
+            isolation: "isolate",
             color: "var(--cream)",
             pointerEvents: "auto",
           }}
         >
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              inset: 0,
+              zIndex: -1,
+              overflow: "hidden",
+              pointerEvents: "none",
+            }}
+          >
+            <div
+              data-glow=""
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: 0,
+                width: "150vmax",
+                height: "150vmax",
+                margin: "-75vmax 0 0 -75vmax",
+                borderRadius: "50%",
+                pointerEvents: "none",
+                willChange: "transform",
+                background:
+                  "radial-gradient(closest-side, #000068 0%, #000068 14%, #000062 30%, #000058 52%, #00004E 74%, rgba(0, 0, 70, 0) 100%)",
+              }}
+            />
+          </div>
+          <Grain opacity={0.5} style={{ zIndex: -1 }} />
           <h2 style={sectionHeading}>Get in Touch</h2>
           <div
             style={{
-              display: "flex",
+              display: v.ctDisp,
+              gridTemplateColumns: v.ctCols,
+              justifyItems: "center",
               flexWrap: "wrap",
               alignItems: "center",
               justifyContent: "center",
-              gap: "40px 48px",
+              gap: v.ctGap,
+              "--hc": v.ctHoverC,
             }}
           >
             {contactLinks.map(({ label, href, icon: Icon }) => (
               <a
                 key={label}
                 className="pf-contact-link"
+                data-magnet=""
                 href={href}
                 target={href.startsWith("mailto:") ? undefined : "_blank"}
                 rel={
                   href.startsWith("mailto:") ? undefined : "noopener noreferrer"
                 }
               >
-                <Icon size={36} aria-hidden="true" />
+                <Icon size={60} aria-hidden="true" />
                 <span style={{ fontSize: 14 }}>{label}</span>
               </a>
             ))}

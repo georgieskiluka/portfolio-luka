@@ -54,7 +54,17 @@ export function PhotoSlot({
   );
 }
 
-export function CertificateFace({ cert, number }) {
+export function CertificateFace({ cert, number, sizes = {} }) {
+  const z = {
+    icon: 30,
+    xs: 11,
+    sm: 12,
+    md: 13,
+    h3: "clamp(16px, 2vw, 22px)",
+    gap: 8,
+    pad: "20px 28px",
+    ...sizes,
+  };
   const frame = {
     display: "flex",
     height: "100%",
@@ -62,8 +72,9 @@ export function CertificateFace({ cert, number }) {
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    padding: "20px 28px",
+    overflow: "hidden",
+    gap: z.gap,
+    padding: z.pad,
     border: "1.5px solid var(--gold)",
     outline: "1px solid rgba(198, 161, 91, 0.5)",
     outlineOffset: -6,
@@ -71,14 +82,14 @@ export function CertificateFace({ cert, number }) {
     textAlign: "center",
   };
   const kicker = {
-    fontSize: 11,
+    fontSize: z.xs,
     letterSpacing: "0.18em",
     textTransform: "uppercase",
     margin: 0,
   };
   const heading = {
     fontFamily: SERIF,
-    fontSize: "clamp(16px, 2vw, 22px)",
+    fontSize: z.h3,
     lineHeight: 1.2,
     fontWeight: 600,
     margin: 0,
@@ -88,7 +99,7 @@ export function CertificateFace({ cert, number }) {
     return (
       <div style={frame}>
         <PiCertificateDuotone
-          size={30}
+          size={z.icon}
           color="rgba(198, 161, 91, 0.7)"
           aria-hidden="true"
         />
@@ -101,17 +112,17 @@ export function CertificateFace({ cert, number }) {
   }
   return (
     <div style={frame}>
-      <PiMedalDuotone size={30} color="var(--gold)" aria-hidden="true" />
+      <PiMedalDuotone size={z.icon} color="var(--gold)" aria-hidden="true" />
       <p style={{ ...kicker, color: "rgba(0, 0, 104, 0.65)" }}>
         Certificate of Completion
       </p>
       <h3 style={heading}>{cert.title}</h3>
-      <p style={{ fontSize: 13, margin: 0 }}>{cert.issuer}</p>
-      <p style={{ fontSize: 12, color: "rgba(0, 0, 104, 0.7)", margin: 0 }}>
+      <p style={{ fontSize: z.md, margin: 0 }}>{cert.issuer}</p>
+      <p style={{ fontSize: z.sm, color: "rgba(0, 0, 104, 0.7)", margin: 0 }}>
         {cert.date}
       </p>
       {cert.extra && (
-        <p style={{ fontSize: 11, color: "rgba(0, 0, 104, 0.6)", margin: 0 }}>
+        <p style={{ fontSize: z.xs, color: "rgba(0, 0, 104, 0.6)", margin: 0 }}>
           {cert.extra}
         </p>
       )}
@@ -121,7 +132,7 @@ export function CertificateFace({ cert, number }) {
           target="_blank"
           rel="noopener noreferrer"
           style={{
-            fontSize: 12,
+            fontSize: z.sm,
             fontWeight: 500,
             color: "var(--navy)",
             textDecoration: "underline",
@@ -197,12 +208,15 @@ export function EndorsementFace({
   endorsement,
   stars,
   ratingLabel,
+  quoteSize = 21,
+  sweep = false,
+  cta = null,
   style = {},
 }) {
   const { quote, name, role } = endorsement;
   return (
     <div
-      aria-hidden={quote ? undefined : true}
+      aria-hidden={quote || cta ? undefined : true}
       style={{
         position: "relative",
         display: "flex",
@@ -217,7 +231,32 @@ export function EndorsementFace({
       }}
     >
       <CardCorners />
-      {stars && (
+      {sweep && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            overflow: "hidden",
+            pointerEvents: "none",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              top: "-20%",
+              bottom: "-20%",
+              left: "-60%",
+              width: "60%",
+              background:
+                "linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0))",
+              transform: "translateX(var(--sx, 0%)) skewX(-12deg)",
+            }}
+          />
+        </div>
+      )}
+      {cta}
+      {!cta && stars && (
         <div
           aria-label={ratingLabel}
           style={{
@@ -232,11 +271,11 @@ export function EndorsementFace({
           {stars}
         </div>
       )}
-      {quote && (
+      {!cta && quote && (
         <p
           style={{
             fontFamily: SERIF,
-            fontSize: 21,
+            fontSize: quoteSize,
             lineHeight: 1.45,
             letterSpacing: "-0.01em",
             color: ink,
@@ -247,7 +286,7 @@ export function EndorsementFace({
           “{quote}”
         </p>
       )}
-      {(name || role) && (
+      {!cta && (name || role) && (
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <span
             style={{

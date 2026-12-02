@@ -36,8 +36,10 @@ export const about: {
   photo?: string;
 } = {
   name: "Luka Georgieski",
-  subtitle: "CS student from Macedonia, studying in Slovenia",
-  bio: "I like whiskey, Formula 1, and League of Legends — but if you want my professional passions, feel free to scroll down. It's nice to meet you!",
+  subtitle:
+    "CS student from Macedonia, studying in Slovenia, working from anywhere",
+  bio: "I like whiskey, Formula 1 and League of Legends, but if you're thinking about hiring me, I invite you to keep scrolling. It's nice to meet you!",
+  photo: "/photos/about.jpg",
 };
 
 export type ExperienceItem = {
@@ -61,7 +63,8 @@ export const experience: ExperienceItem[] = [
     meta: "2025–Present",
     peek: "Leading the IAESTE Local Committee in Koper.",
     detail:
-      "IAESTE places students in paid technical internships abroad. As president of the Koper local committee I run the committee itself — its people, partners and events at the University of Primorska.",
+      "IAESTE places students in paid technical internships abroad. As president of the Koper local committee I run the committee itself, its people, partners and events at the University of Primorska.",
+    photo: "/photos/exp-iaeste.jpg",
   },
   {
     date: 2025.78,
@@ -70,9 +73,10 @@ export const experience: ExperienceItem[] = [
     title:
       "Google Developer Group, University of Primorska — Event Coordinator",
     meta: "2025–Present",
-    peek: "Coordinating events for the university GDG chapter.",
+    peek: "Event coordinator for my university’s Google Developer Group.",
     detail:
-      "Planning and running the chapter’s developer events on campus — talks, workshops and community nights for students at the University of Primorska.",
+      "Planning and running the group’s tech events on campus. I come up with the events and coordinate my team to ensure their realisation. We organise everything from talks and workshops to large scale hackathons for students at the University of Primorska.",
+    photo: "/photos/exp-gdg.jpg",
   },
   {
     date: 2026.3,
@@ -82,17 +86,30 @@ export const experience: ExperienceItem[] = [
     meta: "Sea Oasis Visibility Forecast",
     peek: "Second place with an underwater-visibility forecast.",
     detail:
-      "Built for YouSea, a marine-conservation organisation: an ML model predicting water clarity from weather, tide, wind and moon data, validated against a custom solar-powered turbidity and wave sensor prototype.",
+      "For this hackathon I learned from my mistakes and improved on what was lacking since my previous appearance and the result speaks for itself. Our team designed an underwater visibility forecast system, which uses a water clarity sensor I personally designed, to provide marine biologists and researchers with optimal timeframes for underwater exploration at a certain location.",
+    photo: "/photos/exp-hack26.jpg",
   },
   {
     date: 2025.25,
     label: "FAMNIT Hackathon 2025",
     sub: "Participant · First hackathon",
     title: "FAMNIT Hackathon 2025 — Participant",
-    meta: "First hackathon",
-    peek: "My first hackathon at FAMNIT.",
+    meta: "My very first hackathon.",
+    peek: "",
     detail:
-      "A weekend of building under time pressure with a student team — the entry point to the hackathon habit that produced Sea Oasis a year later.",
+      "This was the first time I got to experience and learn how to work on a project as a team. Despite our inexperience, our team managed to design a berth management system for organising container ships in their respective berths at the port of Koper. Our team received praise from the judges and all of the other teams for being the youngest team at the hackathon and for what we managed to achieve with very little experience.",
+    photo: "/photos/exp-hack25.jpg",
+  },
+  {
+    date: 2026.84,
+    label: "NASA Space Apps Challenge",
+    sub: "Local Impact Award · Valencia",
+    title: "NASA Space Apps Challenge 2026, Local Impact Award",
+    meta: "Through the Clouds",
+    peek: "",
+    detail:
+      "One of my most memorable experiences while on my Erasmus exchange in Valencia, Spain. I competed in the biggest global hackathon that exists and walked out a (local) winner. The NASA Space Apps Challenge happens simultaneously in nearly 600 different cities and brings in contestants from over 190 different countries. In 48 hours our team managed to produce a flood prediction model which predicts where water will flow and which streets in Valencia it would cover in the case of a flood. We had the opportunity to use data from NASA-ISRO’s newest NISAR satellite, which had never previously been available to the public at this scale. Our project moved on to the global judging...",
+    photo: "/photos/exp-nasa.jpg",
   },
 ];
 
@@ -127,6 +144,7 @@ export const projects: Project[] = [
         href: "https://github.com/georgieskiluka/Web-Crawler-Distributed",
       },
     ],
+    photo: "/photos/project-1.webp",
   },
   {
     title: "LetoCroatia",
@@ -144,11 +162,12 @@ export const projects: Project[] = [
         href: "https://github.com/georgieskiluka/Leto-Croatia",
       },
     ],
+    photo: "/photos/project-2.webp",
   },
   {
     title: "Sea Oasis Visibility Forecast",
     sub: "FAMNIT Hackathon 2026, 2nd Place",
-    desc: "Built for YouSea, a marine-conservation organization, to predict underwater visibility before their reef-monitoring expeditions — each of which costs real time and money when visibility turns out too poor to record.",
+    desc: "Built for YouSea, a marine-conservation organization, to predict underwater visibility before their reef-monitoring expeditions, each of which costs real time and money when visibility turns out too poor to record.",
     tags: ["React", "FastAPI", "Python", "Node.js"],
     points: [
       "ML model predicts water clarity at a given location and time using weather, tide, wind, and moon data",
@@ -161,6 +180,7 @@ export const projects: Project[] = [
         href: "https://github.com/VukIG/famnit_hackathon2026",
       },
     ],
+    photo: "/photos/project-3.webp",
   },
   {
     title: "Formula 1 AR Race Simulator",
@@ -172,8 +192,45 @@ export const projects: Project[] = [
       "Owned the UI, data, and audio layers within a team codebase",
     ],
     links: [
-      { label: "Repo ↗", href: "https://gitlab.com/ilijachrchev-group/f1-ar" },
+      {
+        label: "Repo ↗",
+        href: "https://gitlab.com/ilijachrchev-group/f1-ar",
+      },
     ],
+    photo: "/photos/project-4.webp",
+  },
+  {
+    title: "Through the Clouds",
+    sub: "NASA Space Apps Challenge 2026, Local Impact Award",
+    desc: "A flood model we built from scratch in 48 hours that predicts which streets and areas of Valencia will go under water, checked against what NASA-ISRO’s new NISAR satellite actually saw.",
+    tags: [
+      "Python",
+      "PyTorch",
+      "LightGBM",
+      "Next.js",
+      "TypeScript",
+      "MapLibre",
+    ],
+    points: [
+      "Trained on earlier Sentinel-1 and Sentinel-2 imagery together with Copernicus weather data to learn how water spreads during a flood",
+      "Predictions validated against NISAR, whose L-band radar sees water through clouds and vegetation better than any of the earlier satellites",
+      "Python pipeline turns the radar data into lightweight maps served by a Next.js and MapLibre web app",
+    ],
+    links: [
+      {
+        label: "Repo ↗",
+        href: "https://github.com/ilijachrchev/synthetic-aperture-radar",
+      },
+      {
+        label: "Paper ↗",
+        href: "https://dancing-with-the-sars-liard.vercel.app/paper.pdf",
+      },
+      {
+        label: "Website ↗",
+        href: "https://dancing-with-the-sars-liard.vercel.app/",
+      },
+    ],
+    photo: "/photos/project-5.webp",
   },
 ];
 
