@@ -144,58 +144,119 @@ a:hover {
   display: none;
 }
 
-.pf-end-cta,
-.pf-end-submit {
-  height: 48px;
-  padding: 0 28px;
-  border: 0;
-  border-radius: 9999px;
-  background: var(--gold);
-  color: var(--navy);
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 200ms ease;
-}
-
-.pf-end-cta:hover,
-.pf-end-cta:active,
-.pf-end-submit:hover,
-.pf-end-submit:active {
-  background: var(--gold-pressed);
-}
-
-.pf-end-cta:focus-visible,
-.pf-end-dialog :focus-visible {
-  outline: 2px solid var(--navy);
-  outline-offset: 2px;
-}
-
+/* The endorsement letter: a full-screen layer that darkens and blurs the page,
+   with the letter card in the middle and "Thank you" after sending. The fade
+   lengths match the timings in EndorsementDialog.tsx. */
 .pf-end-dialog {
-  width: min(520px, calc(100vw - 32px));
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   max-width: none;
-  max-height: calc(100dvh - 32px);
-  margin: auto;
+  max-height: none;
+  margin: 0;
   padding: 0;
   border: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: #fbf8f0;
+  overflow: hidden;
+  background: transparent;
   color: var(--navy);
   text-align: left;
 }
 
 .pf-end-dialog::backdrop {
-  background: rgba(0, 0, 40, 0.65);
+  background: transparent;
 }
 
 html:has(.pf-end-dialog[open]) {
   overflow: hidden;
 }
 
+.pf-end-veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 40, 0.6);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+
+.pf-end-dialog[data-veil="on"] .pf-end-veil {
+  opacity: 1;
+}
+
+.pf-end-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding: 24px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .pf-end-card {
   position: relative;
-  padding: clamp(32px, 7vw, 44px);
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  margin: auto;
+  padding: clamp(40px, 7vw, 56px) clamp(28px, 6vw, 52px);
+  background: #fbf8f0;
+  box-shadow:
+    0 30px 60px rgba(0, 0, 40, 0.35),
+    0 8px 18px rgba(0, 0, 40, 0.2);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 28px, 0) scale(0.97);
+  transition:
+    opacity 450ms ease,
+    transform 450ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    visibility 0s linear 450ms;
+}
+
+.pf-end-dialog[data-letter="on"] .pf-end-card {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 450ms ease,
+    transform 550ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    visibility 0s;
+}
+
+.pf-end-thanks {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 16px;
+  color: var(--cream);
+  font-size: clamp(56px, 11vw, 128px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(0.98);
+  transition:
+    opacity 600ms ease,
+    transform 900ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.pf-end-dialog[data-thanks="on"] .pf-end-thanks {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-end-card,
+  .pf-end-dialog[data-letter="on"] .pf-end-card,
+  .pf-end-thanks,
+  .pf-end-dialog[data-thanks="on"] .pf-end-thanks {
+    transform: none;
+  }
 }
 
 .pf-end-close {
@@ -211,33 +272,39 @@ html:has(.pf-end-dialog[open]) {
   cursor: pointer;
 }
 
-.pf-end-title {
-  margin: 0;
+.pf-end-kicker {
+  margin: 0 0 14px;
   padding-right: 44px;
-  font-size: clamp(26px, 6vw, 32px);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 104, 0.65);
+}
+
+.pf-end-title {
+  margin: 0 0 18px;
+  font-size: clamp(30px, 6vw, 40px);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.1;
   letter-spacing: -0.02em;
 }
 
-.pf-end-intro {
-  margin: 10px 0 24px;
-  font-size: 15px;
-  line-height: 1.5;
-}
-
 .pf-end-field {
-  margin: 0 0 18px;
+  margin: 0 0 22px;
   padding: 0;
   border: 0;
+  min-width: 0;
 }
 
 .pf-end-label {
   display: block;
   margin-bottom: 6px;
   padding: 0;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .pf-end-field input:not([type="radio"]),
@@ -245,23 +312,67 @@ html:has(.pf-end-dialog[open]) {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  padding: 10px 12px;
-  border: 1px solid var(--navy);
+  border: 0;
   border-radius: 0;
-  background: #ffffff;
+  background: transparent;
   color: var(--navy);
   font: inherit;
-  font-size: 16px;
-  resize: vertical;
+  font-size: 17px;
 }
 
-.pf-end-field input::placeholder {
-  color: rgba(0, 0, 104, 0.6);
+.pf-end-field input:not([type="radio"]) {
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(0, 0, 104, 0.45);
+}
+
+/* Ruled like letter paper; the lines scroll with the text. */
+.pf-end-field textarea {
+  min-height: 160px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 32px;
+  resize: vertical;
+  background-image: linear-gradient(
+    transparent 31px,
+    rgba(0, 0, 104, 0.22) 31px
+  );
+  background-size: 100% 32px;
+  background-attachment: local;
+}
+
+.pf-end-field input:not([type="radio"]):focus,
+.pf-end-field textarea:focus {
+  outline: none;
+}
+
+.pf-end-field input:not([type="radio"]):focus-visible {
+  border-bottom: 2px solid var(--navy);
+  margin-bottom: -1px;
+}
+
+.pf-end-field textarea:focus-visible {
+  box-shadow: 0 0 0 2px var(--navy);
+}
+
+.pf-end-field input[aria-invalid="true"] {
+  border-bottom-color: #a31621;
+}
+
+.pf-end-field input::placeholder,
+.pf-end-field textarea::placeholder {
+  color: rgba(0, 0, 104, 0.5);
+}
+
+.pf-end-sign {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  column-gap: 24px;
 }
 
 .pf-end-stars {
   display: flex;
   gap: 2px;
+  margin-left: -8px;
 }
 
 .pf-end-stars label {
@@ -311,12 +422,17 @@ html:has(.pf-end-dialog[open]) {
 }
 
 .pf-end-submit {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .pf-end-submit:disabled {
   cursor: progress;
   opacity: 0.7;
+}
+
+.pf-end-dialog :focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
 }
 
 .pf-admin-input {

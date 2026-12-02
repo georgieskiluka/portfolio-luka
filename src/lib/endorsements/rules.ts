@@ -21,7 +21,7 @@ export type ValidationResult =
 const LABELS = {
   quote: "Your endorsement",
   name: "Your name",
-  role: "Your role",
+  role: "Your connection to Luka",
 };
 
 // Control characters, zero-width characters and text-direction overrides.

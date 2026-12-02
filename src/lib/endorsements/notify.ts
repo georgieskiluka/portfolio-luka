@@ -31,7 +31,11 @@ export async function notifyNewEndorsement(endorsement: EndorsementInput) {
   const { quote, name, role, rating } = endorsement;
   const link = adminUrl();
   const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
-  const summary = `${name} (${role}) wants to leave an endorsement.`;
+  const sentAt = new Date().toLocaleString("en-GB", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Europe/Skopje",
+  });
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -44,12 +48,29 @@ export async function notifyNewEndorsement(endorsement: EndorsementInput) {
         from: NOTIFY_FROM,
         to: NOTIFY_TO,
         subject: `${name} wants to leave an endorsement`,
-        text: `${summary}\n\n${stars}\n"${quote}"\n\nGo to your page: ${link}`,
+        text: [
+          `${name} wants to leave an endorsement.`,
+          "",
+          `Name: ${name}`,
+          `How they know you: ${role}`,
+          `Rating: ${stars} (${rating} of 5)`,
+          `Sent: ${sentAt}`,
+          "",
+          `"${quote}"`,
+          "",
+          `Approve it or turn it down on your page: ${link}`,
+        ].join("\n"),
         html: `<div style="font-family:Georgia,serif;color:#000068;max-width:520px">
-  <p style="font-size:18px"><strong>${escapeHtml(name)}</strong> (${escapeHtml(role)}) wants to leave an endorsement.</p>
-  <p style="font-size:18px">${stars}</p>
+  <p style="font-size:18px"><strong>${escapeHtml(name)}</strong> wants to leave an endorsement.</p>
+  <table style="font-size:16px;border-collapse:collapse;margin-bottom:16px">
+    <tr><td style="padding:4px 16px 4px 0;color:#555">Name</td><td>${escapeHtml(name)}</td></tr>
+    <tr><td style="padding:4px 16px 4px 0;color:#555">How they know you</td><td>${escapeHtml(role)}</td></tr>
+    <tr><td style="padding:4px 16px 4px 0;color:#555">Rating</td><td>${stars} (${rating} of 5)</td></tr>
+    <tr><td style="padding:4px 16px 4px 0;color:#555">Sent</td><td>${sentAt}</td></tr>
+  </table>
   <blockquote style="margin:0;padding:12px 16px;background:#FBF8F0;font-size:18px">“${escapeHtml(quote)}”</blockquote>
-  <p style="margin-top:24px"><a href="${link}" style="background:#000068;color:#F5EFE0;padding:12px 20px;text-decoration:none">Go to your page</a></p>
+  <p style="margin-top:24px">Approve it or turn it down on your page.</p>
+  <p><a href="${link}" style="background:#000068;color:#F5EFE0;padding:12px 20px;text-decoration:none">Go to your page</a></p>
 </div>`,
       }),
     });
